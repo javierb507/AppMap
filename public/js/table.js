@@ -8,7 +8,22 @@ class TableRenderer {
     this.tbody = document.getElementById(tableBodyId);
     this.sortKey = 'port';
     this.sortAsc = true;
+    this.renderedSignature = '';
+    this.isHovering = false;
+    this.pendingApps = null;
     this.initSortHeaders();
+
+    // Pause live re-sorting while the pointer is over the table so rows don't jump under the cursor
+    const table = document.getElementById('matrixTable');
+    table?.addEventListener('mouseenter', () => { this.isHovering = true; });
+    table?.addEventListener('mouseleave', () => {
+      this.isHovering = false;
+      if (this.pendingApps) {
+        const apps = this.pendingApps;
+        this.pendingApps = null;
+        this.render(apps);
+      }
+    });
   }
 
   initSortHeaders() {
@@ -19,7 +34,8 @@ class TableRenderer {
           this.sortAsc = !this.sortAsc;
         } else {
           this.sortKey = key;
-          this.sortAsc = true;
+          // Resource columns default to highest first
+          this.sortAsc = !['cpuPercent', 'memoryMb', 'uptimeSec'].includes(key);
         }
 
         // Update header UI indicators
@@ -28,6 +44,8 @@ class TableRenderer {
         });
         th.textContent += this.sortAsc ? ' ▲' : ' ▼';
 
+        this.renderedSignature = '';
+        this.pendingApps = null;
         window.appState.applyFiltersAndRender();
       });
     });
@@ -42,11 +60,17 @@ class TableRenderer {
         valA = a.latencyMs || 9999;
         valB = b.latencyMs || 9999;
       }
+      if (['cpuPercent', 'memoryMb', 'uptimeSec'].includes(this.sortKey)) {
+        valA = Number(valA) || 0;
+        valB = Number(valB) || 0;
+      }
 
-      if (typeof valA === 'string') {
+      if (typeof valA === 'string' || typeof valB === 'string') {
+        valA = String(valA ?? '');
+        valB = String(valB ?? '');
         return this.sortAsc ? valA.localeCompare(valB) : valB.localeCompare(valA);
       }
-      return this.sortAsc ? (valA - valB) : (valB - valA);
+      return this.sortAsc ? ((valA || 0) - (valB || 0)) : ((valB || 0) - (valA || 0));
     });
   }
 
@@ -54,11 +78,28 @@ class TableRenderer {
     if (!this.tbody) return;
 
     if (!apps || apps.length === 0) {
-      this.tbody.innerHTML = `<tr><td colspan="12" style="text-align:center; padding: 2.5rem; color: var(--text-dim);">No applications match current filters.</td></tr>`;
+      this.tbody.innerHTML = `<tr><td colspan="15" style="text-align:center; padding: 2.5rem; color: var(--text-dim);">No applications match current filters.</td></tr>`;
+      this.renderedSignature = '';
       return;
     }
 
     const sorted = this.sortApps(apps);
+    const signature = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.category}:${a.git?.branch || ''}`).join('|')
+      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
+
+    if (signature === this.renderedSignature) {
+      Telemetry.patch(this.tbody, apps);
+      return;
+    }
+
+    // Only the order changed (live metrics) while hovering -> patch values, re-sort later
+    const sameSet = signature.split('#')[0].split('|').sort().join('|') === this.renderedSignature.split('#')[0].split('|').sort().join('|');
+    if (this.isHovering && sameSet && this.renderedSignature) {
+      this.pendingApps = apps;
+      Telemetry.patch(this.tbody, apps);
+      return;
+    }
+    this.renderedSignature = signature;
 
     this.tbody.innerHTML = sorted.map(app => {
       const isSelf = app.isSelf;
@@ -106,8 +147,16 @@ class TableRenderer {
         ? `<span class="port-shift-badge" style="font-size:0.6rem; padding:0.1rem 0.35rem; margin-left:4px;" title="${this.escapeHtml(app.portChangedText || '')}">⟵ :${app.previousPort}</span>` 
         : '';
 
+      const hasM = Telemetry.hasMetrics(app);
+      const cpuCell = hasM ? `
+          <div class="td-tm-spark">
+            <div style="flex:1">${Telemetry.barHtml('cpu', app)}</div>
+            ${Telemetry.sparklineSvg(app.history?.cpu, Telemetry.tierColor(Telemetry.cpuTier(app.cpuPercent)), 40, 14, 'cpu')}
+          </div>` : '-';
+      const memCell = hasM ? Telemetry.barHtml('mem', app) : '-';
+
       return `
-        <tr data-port="${app.port}">
+        <tr data-port="${app.port}" data-telemetry-port="${app.port}">
           <td class="td-fav">
             <button class="btn-fav-star ${isFav ? 'active' : ''}" data-table-fav="${app.port}" data-table-fp="${this.escapeHtml(app.fingerprint || '')}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">
               ${isFav ? '★' : '☆'}
@@ -122,8 +171,11 @@ class TableRenderer {
             ${isSelf ? '<span class="brand-badge" style="font-size:0.65rem; margin-left:4px;">Hub</span>' : ''}
           </td>
           <td><span class="framework-badge">${this.escapeHtml(app.framework || app.processName || '-')}</span></td>
-          <td class="code-font" style="color:var(--neon-green);">${app.latencyMs ? `${app.latencyMs}ms` : '-'}</td>
-          <td class="code-font">${app.pid || (app.isManual ? 'Manual' : '-')}</td>
+          <td class="code-font" style="color:var(--neon-green);" data-tm="latency">${app.latencyMs ? `${app.latencyMs}ms` : '-'}</td>
+          <td class="td-tm">${cpuCell}</td>
+          <td class="td-tm">${memCell}</td>
+          <td class="code-font" style="color:var(--text-muted); white-space:nowrap;">${hasM ? `<span data-tm="uptime">${app.uptimeLabel || '—'}</span>` : '-'}</td>
+          <td class="code-font" title="${this.escapeHtml(app.processName || '')}">${app.pid || (app.isManual ? 'Manual' : '-')}</td>
           <td class="td-cwd" title="${this.escapeHtml(app.cwd || '')}">
             ${app.cwd ? `<span class="code-font">${this.escapeHtml(app.cwdBasename || app.cwd)}</span>` : '-'}
           </td>

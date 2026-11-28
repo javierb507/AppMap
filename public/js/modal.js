@@ -157,6 +157,20 @@ class ModalManager {
     document.getElementById('techCwd').textContent = app.cwd || 'N/A';
     document.getElementById('techCmd').textContent = app.command || 'N/A';
 
+    // Live resource telemetry
+    const hasM = window.Telemetry?.hasMetrics(app);
+    const setText = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    setText('techCpu', hasM ? `${Telemetry.formatCpu(app.cpuPercent)} (single-core relative)` : 'N/A');
+    setText('techMem', hasM ? Telemetry.formatMem(app.memoryMb) : 'N/A');
+    setText('techMemPct', hasM ? `${app.memoryPercent}%` : 'N/A');
+    setText('techUptime', hasM ? (app.uptimeLabel || 'N/A') : 'N/A');
+    const trendEl = document.getElementById('techTrend');
+    if (trendEl) {
+      trendEl.innerHTML = hasM
+        ? `<span style="display:inline-flex; gap:0.75rem; align-items:center;">CPU ${Telemetry.sparklineSvg(app.history?.cpu, Telemetry.tierColor(Telemetry.cpuTier(app.cpuPercent)), 90, 18, 'cpu')} RAM ${Telemetry.sparklineSvg(app.history?.memoryMb, Telemetry.tierColor(Telemetry.memTier(app.memoryMb)), 90, 18, 'mem')} <small style="color:var(--text-dim)">last ${app.history?.cpu?.length || 0} samples</small></span>`
+        : 'N/A';
+    }
+
     this.editDialog.showModal();
   }
 

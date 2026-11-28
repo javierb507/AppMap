@@ -3,7 +3,7 @@
 > **Stop the localhost chaos. Find every running app instantly.**  
 > The ultimate visual command center designed for modern multi-project development and vibe coding — never lose track of a dev port again.
 
-[![Release v1.0.1](https://img.shields.io/badge/release-v1.0.1-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.0.1)
+[![Release v1.1.0](https://img.shields.io/badge/release-v1.1.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.1.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-ISC-64748b?style=flat-square)](LICENSE)
@@ -30,6 +30,8 @@ Ever had a development session that looked like this?
 - 🔍 **Instant X-Ray Discovery**: Scans and identifies every active TCP listener, process name, PID, HTTP status, and response latency in sub-50ms without external agents.
 - 📁 **Repository & Git Context**: Automatically tracks which physical folder on disk (`cwd`) and Git branch (`main`, `feature/auth`) spawned each server.
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
+- 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
+- 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🌟 **Star Your Daily Drivers**: Pin key apps as favorites with glowing celestial halos on the radar and dedicated 1-click filtering.
 - 🛠️ **1-Click Actions**: Open apps in browser, reveal project folders in Finder/Explorer, and gracefully terminate zombie processes with one click.
 - 🌍 **True Multiplatform**: Zero native dependencies — runs identically on **macOS**, **Linux**, and **Windows** on fixed port **`http://localhost:10000`**.
@@ -81,19 +83,36 @@ Ever had a development session that looked like this?
     - 💾 **Databases & Caches** (PostgreSQL, Redis, MongoDB)
     - 🖥️ **System & Desktop Services**
 
+- 🔥 **Live Process Resource Telemetry**:
+  - Per-process **CPU %**, **RAM (RSS)** in MB/GB, **share of host RAM**, and **process uptime** for every listening port.
+  - Collected cross-platform in a single batched pass (`ps` on macOS/Linux, one `Get-CimInstance Win32_Process` call on Windows) — no extra subprocess per port, per scan.
+  - Rolling **15-sample history** per PID, rendered as inline SVG sparklines in the cards, table, radar tooltip and inspector.
+  - **Host summary bar**: RAM in use vs. total, 1-minute load average against core count, plus CPU and RAM totals across all tracked processes (deduplicated when one PID listens on several ports).
+  - Telemetry is **in-memory only** — nothing volatile is ever written to `app-map-data.json`.
+
+- 🧭 **Docked App & Process Navigator** (Radar view):
+  - Collapsible sidebar beside the radar canvas listing every filtered app: icon, display name, `processName • PID`, `:port` badge, uptime and live CPU/RAM heat bars.
+  - 1-click **sort pills**: `CPU ↓`, `RAM ↓`, `Port ↑`, `Name` — the heaviest process jumps to the top.
+  - Bidirectional sync with the canvas: hover a row to aim the laser beam at its node, click to lock the node and open its action card, click a node to scroll its row into view.
+  - Row re-sorting **pauses while your cursor is over the list**, so a click target never jumps away on the next telemetry tick.
+  - Driven by the same global search bar (`/`) and filters as the rest of the dashboard — one source of truth, no second search box.
+
 - 🌌 **Three Interactive Views**:
   1. **Radar Galaxy Map**:
-     - Visual orbital canvas centered at `Localhost:10000`.
+     - Visual orbital canvas centered at `Localhost:10000`, paired with the docked App & Process Navigator.
      - 4 concentric orbital rings categorized by port range (Web Devs, APIs, AI/DB, System).
      - Live rotating sweep beam, pulsating status halos, and laser targeting beams.
+     - **Radial thermal arcs** around each node (outer = CPU, inner = RAM) shift from emerald to amber to rose as load climbs.
      - Hover over any node to reveal instant preview card; click to inspect or launch.
   2. **Developer Cards Grid**:
      - Modern glassmorphic cards with responsive latency badges and status chips.
+     - Resource strip per card: CPU/RAM heat bars, uptime and dual sparklines.
      - 1-click copy for `http://localhost:<port>` and working directory path.
      - Direct button to open folder in **Finder / Explorer / your Linux file manager**.
      - Launch button to open application in browser with one click.
   3. **Matrix Inspector Table**:
-     - Dense tabular view with sortable columns (Port, Status, Name, Framework, Latency, PID, Working Directory, Git Branch, Category).
+     - Dense tabular view with sortable columns (Port, Status, Name, Framework, Latency, **CPU %**, **RAM**, **Uptime**, PID, Working Directory, Git Branch, Category).
+     - Resource columns sort highest-first and pause re-ordering while hovered.
      - Quick inline action buttons.
 
 - ✏️ **Custom User Metadata & Notes**:
@@ -106,6 +125,8 @@ Ever had a development session that looked like this?
 
 - ⚡ **Live Real-time SSE Sync**:
   - Live Server-Sent Events (`/api/events`) connection updates the radar in real time whenever a server starts or stops in terminal.
+  - Telemetry is pushed on every scan tick while a client is connected; redundant HTTP polling pauses automatically.
+  - Views patch `[data-telemetry-port]` values, bar widths and sparklines **in place** — scroll position, hover state and the pinned radar node survive every update.
   - Toast alerts notify when a new dev server appears on localhost.
 
 - 🔄 **Port-Shift Detection**:
@@ -171,33 +192,50 @@ All OS-specific logic lives in [`lib/platform.js`](lib/platform.js). Each step d
 
 ```
 App-map/
-├── package.json          # Project metadata and start scripts (v1.0.0)
+├── package.json          # Project metadata and start scripts (v1.1.0)
 ├── server.js             # Express 5 server listening on port 10000 & SSE stream
 ├── app-map-data.json     # Local store (git-ignored): tags, nicknames, notes, favorites
 ├── docs/
 │   └── images/           # High-resolution screenshots for GitHub & Gitea
 ├── lib/
-│   ├── platform.js       # Cross-platform layer (macOS, Linux, Windows)
-│   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer
+│   ├── platform.js       # Cross-platform layer (macOS, Linux, Windows) + process & host telemetry
+│   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer, telemetry history
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
 │   ├── store.js          # Persistent JSON store manager (port-shift & favorites)
 │   └── actions.js        # Process killer, open in browser / file manager
 ├── test/
-│   └── platform.test.js  # Automated cross-platform test suite
+│   ├── platform.test.js  # Automated cross-platform test suite
+│   └── telemetry.test.js # Process/host telemetry parsers and aggregation
 └── public/
     ├── index.html        # Main dashboard SPA
     ├── css/
     │   ├── main.css      # Core tokens, dark cyberpunk theme, ambient glows, header
     │   ├── radar.css     # Orbital radar canvas and tooltip styles
-    │   └── components.css# Cards grid, matrix table, dialog modals, toasts
+    │   ├── components.css# Cards grid, matrix table, dialog modals, toasts
+    │   └── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
+        ├── telemetry.js  # Shared heat tiers, formatters, bars, sparklines, in-place patching
+        ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
         ├── cards.js      # Developer cards grid renderer with port-shift badges
         ├── table.js      # Matrix table inspector renderer
         ├── modal.js      # Edit metadata, custom emoji palette & process kill dialogs
         └── ui.js         # Search, category filters, keyboard shortcuts ('/'), toasts
 ```
+
+---
+
+## 🏷️ Release Notes (v1.1.0)
+
+**Resource Telemetry & Docked Navigator** — AppMap now answers *"what is eating my machine?"* without leaving the dashboard:
+- 🔥 **Cross-Platform Process Telemetry**: CPU %, RAM (RSS), share of host memory and uptime per listening process, collected in a single batched OS pass on macOS, Linux and Windows.
+- 📈 **Rolling Sparklines**: A bounded 15-sample in-memory history per PID, drawn as inline SVG trends in cards, table rows, radar tooltips and the inspector. Nothing volatile touches `app-map-data.json`.
+- 🧭 **Docked App & Process Navigator**: Collapsible radar sidebar listing every app with process name, PID, port and live CPU/RAM bars, sortable by `CPU ↓` / `RAM ↓` / `Port ↑` / `Name`, with bidirectional hover and lock sync against the canvas.
+- 🎯 **Radial Thermal Arcs**: Each radar node wears an outer CPU arc and inner RAM arc that shift emerald → amber → rose with load; the pinned tooltip is now clamped inside the canvas.
+- 📊 **Host Summary**: RAM in use vs. total, load average against core count, and PID-deduplicated CPU/RAM totals across all tracked processes. macOS memory is read from `vm_stat` reclaimable pages instead of `os.freemem()`, which reports ~99% used on an idle Mac.
+- 🧊 **Flicker-Free Updates**: Telemetry ticks patch values, bar widths and sparklines in place; re-sorting pauses while the cursor is over the Navigator or Matrix Table.
+- 🔎 **Search by Process**: The global search bar (`/`) now also matches process name and command line.
 
 ---
 

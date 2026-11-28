@@ -37,8 +37,21 @@ class RadarGalaxy {
   }
 
   init() {
+    this.externalHoverPort = null;
     this.resize();
     window.addEventListener('resize', () => this.resize());
+
+    // Docking/collapsing the navigator changes width without a window resize
+    if (window.ResizeObserver && this.canvas.parentElement) {
+      let lastW = 0, lastH = 0;
+      this.resizeObserver = new ResizeObserver(entries => {
+        const r = entries[0]?.contentRect;
+        if (!r || (Math.abs(r.width - lastW) < 1 && Math.abs(r.height - lastH) < 1)) return;
+        lastW = r.width; lastH = r.height;
+        this.resize();
+      });
+      this.resizeObserver.observe(this.canvas.parentElement);
+    }
 
     // Tooltip hover persistence
     if (this.tooltip) {
@@ -91,7 +104,7 @@ class RadarGalaxy {
     this.canvas.style.width = `${w}px`;
     this.canvas.style.height = `${h}px`;
 
-    this.ctx.scale(this.dpr, this.dpr);
+    this.ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
 
     this.width = w;
     this.height = h;
@@ -160,16 +173,73 @@ class RadarGalaxy {
       });
     }
 
-    // If previously pinned node is still here, re-link it
+    // If previously pinned node is still here, re-link it and refresh its
+    // telemetry in place (a full tooltip rebuild would break hover/clicks).
     if (this.pinnedNode) {
-      const found = this.nodes.find(n => n.app.port === this.pinnedNode.app.port);
+      const prevApp = this.pinnedNode.app;
+      let found = this.nodes.find(n => n.app.port === prevApp.port);
+      if (!found && prevApp.isSelf) {
+        const hubApp = this.apps.find(a => a.isSelf);
+        if (hubApp) found = { app: hubApp, x: this.centerX, y: this.centerY, radius: 18 };
+      }
       if (found) {
         this.pinnedNode = found;
-        this.showTooltip(found, true);
+        if (prevApp.title !== found.app.title || prevApp.isFavorite !== found.app.isFavorite || this.tooltip.classList.contains('hidden')) {
+          this.showTooltip(found, true);
+        } else {
+          window.Telemetry?.patch(this.tooltip, [found.app]);
+          this.positionTooltip(found);
+        }
       } else {
         this.unpin();
       }
     }
+  }
+
+  /** Highlight a node from outside the canvas (navigator row hover). */
+  setExternalHover(port) {
+    this.externalHoverPort = port ? Number(port) : null;
+  }
+
+  findNodeByPort(port) {
+    const p = Number(port);
+    const node = this.nodes.find(n => n.app.port === p);
+    if (node) return node;
+    const hubApp = this.apps.find(a => a.isSelf && a.port === p);
+    return hubApp ? { app: hubApp, x: this.centerX, y: this.centerY, radius: 18 } : null;
+  }
+
+  /** Pin a node by port (navigator row click). */
+  pinByPort(port) {
+    const node = this.findNodeByPort(port);
+    if (!node) {
+      window.ui?.showToast(`:${port} is not visible on the radar with current filters`, 'info');
+      return;
+    }
+    this.pinnedNode = node;
+    this.showTooltip(node, true);
+  }
+
+  /** Keep the tooltip fully inside the canvas wrapper. */
+  positionTooltip(node) {
+    const wrap = this.canvas.parentElement;
+    if (!wrap || !this.tooltip) return;
+    const W = wrap.clientWidth;
+    const H = wrap.clientHeight;
+    const tw = this.tooltip.offsetWidth || 300;
+    const th = this.tooltip.offsetHeight || 220;
+    const margin = 8;
+
+    let left = node.x - tw / 2;
+    left = Math.max(margin, Math.min(left, W - tw - margin));
+
+    let top = node.y - th - 22;
+    if (top < margin) top = node.y + 26; // flip below the node
+    top = Math.max(margin, Math.min(top, H - th - margin));
+
+    this.tooltip.style.transform = 'none';
+    this.tooltip.style.left = `${left}px`;
+    this.tooltip.style.top = `${top}px`;
   }
 
   getNodeColor(app) {
@@ -205,8 +275,9 @@ class RadarGalaxy {
       this.drawSweepBeam(isLight);
     }
 
-    // 3. Laser Beam to Active/Hovered/Pinned Node
-    const activeTarget = this.pinnedNode || this.hoveredNode;
+    // 3. Laser Beam to Active/Hovered/Pinned Node (navigator hover takes priority)
+    const externalNode = this.externalHoverPort ? this.nodes.find(n => n.app.port === this.externalHoverPort) : null;
+    const activeTarget = externalNode || this.pinnedNode || this.hoveredNode;
     if (activeTarget) {
       this.drawLaserBeam(activeTarget, isLight);
     }
@@ -366,11 +437,38 @@ class RadarGalaxy {
     const ctx = this.ctx;
 
     for (const node of this.nodes) {
-      const isHovered = this.hoveredNode === node;
+      const isHovered = this.hoveredNode === node || this.externalHoverPort === node.app.port;
       const isPinned = this.pinnedNode === node;
       const app = node.app;
 
       ctx.save();
+
+      // Radial thermal arcs: outer = CPU, inner = RAM (angle proportional to load)
+      if (window.Telemetry && Telemetry.hasMetrics(app)) {
+        const startA = -Math.PI / 2;
+        const cpuFrac = Telemetry.cpuBarPct(app.cpuPercent) / 100;
+        const memFrac = Telemetry.memBarPct(app.memoryMb) / 100;
+        const rOuter = node.radius + 9;
+        const rInner = node.radius + 5.5;
+
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.07)';
+        ctx.beginPath(); ctx.arc(node.x, node.y, rOuter, 0, Math.PI * 2); ctx.stroke();
+
+        if (cpuFrac > 0.005) {
+          ctx.strokeStyle = Telemetry.tierColor(Telemetry.cpuTier(app.cpuPercent));
+          ctx.beginPath(); ctx.arc(node.x, node.y, rOuter, startA, startA + Math.max(0.12, cpuFrac * Math.PI * 2)); ctx.stroke();
+        }
+        if (memFrac > 0.005) {
+          ctx.lineWidth = 2;
+          ctx.globalAlpha = 0.85;
+          ctx.strokeStyle = Telemetry.tierColor(Telemetry.memTier(app.memoryMb));
+          ctx.beginPath(); ctx.arc(node.x, node.y, rInner, startA, startA + Math.max(0.12, memFrac * Math.PI * 2)); ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        ctx.lineCap = 'butt';
+      }
 
       // Active Pulse Ring for responsive HTTP 200 apps
       if (app.isHttp && app.status === 200) {
@@ -450,7 +548,7 @@ class RadarGalaxy {
         const iconPrefix = app.customIcon ? `${app.customIcon} ` : (app.hasPortChanged ? '🔄 ' : '');
         ctx.font = '10px "Plus Jakarta Sans", sans-serif';
         ctx.fillStyle = isLight ? '#0f172a' : ((isHovered || isPinned) ? '#ffffff' : 'rgba(255, 255, 255, 0.7)');
-        ctx.fillText(iconPrefix + this.truncate(app.title, 14), node.x, node.y + node.radius + 12);
+        ctx.fillText(iconPrefix + this.truncate(app.title, 18), node.x, node.y + node.radius + 18);
       }
 
       ctx.restore();
@@ -516,14 +614,16 @@ class RadarGalaxy {
       // Pin this node and show interactive action card
       this.pinnedNode = hit;
       this.showTooltip(hit, true);
+      window.navigatorPanel?.highlight(hit.app.port, true);
     } else {
       // Check center hub hit
       const centerDist = Math.hypot(mx - this.centerX, my - this.centerY);
       if (centerDist <= 24) {
         const hubApp = this.apps.find(a => a.isSelf);
         if (hubApp) {
-          this.pinnedNode = { app: hubApp, x: this.centerX, y: this.centerY };
+          this.pinnedNode = { app: hubApp, x: this.centerX, y: this.centerY, radius: 18 };
           this.showTooltip(this.pinnedNode, true);
+          window.navigatorPanel?.highlight(hubApp.port, true);
           return;
         }
       }
@@ -554,8 +654,6 @@ class RadarGalaxy {
     const lanIp = app.primaryLanIp || window.appState?.primaryLanIp || '127.0.0.1';
     const effectiveHost = window.appState ? window.appState.getEffectiveHost(app) : 'localhost';
 
-    this.tooltip.style.left = `${node.x}px`;
-    this.tooltip.style.top = `${node.y - 12}px`;
     this.tooltip.classList.remove('hidden');
     this.tooltip.classList.toggle('pinned', isPinned);
 
@@ -643,12 +741,14 @@ class RadarGalaxy {
       </div>
 
       <div class="tooltip-meta-row">
-        <span class="tooltip-framework-pill">${app.framework || app.processName || 'Process'}</span>
+        <span class="tooltip-framework-pill">${this.escapeHtml(app.framework || app.processName || 'Process')}</span>
         <span class="tooltip-latency">${app.latencyMs ? `⚡ ${app.latencyMs}ms` : ''}</span>
-        ${app.pid ? `<span>PID: ${app.pid}</span>` : ''}
+        ${app.pid ? `<span class="code-font">${this.escapeHtml(app.processName || '')} • PID ${app.pid}</span>` : ''}
       </div>
 
-      ${app.cwd ? `<div class="tooltip-cwd" title="${app.cwd}">📂 ${this.escapeHtml(app.cwd)}</div>` : ''}
+      ${window.Telemetry ? Telemetry.stripHtml(app, { sparkWidth: 56 }) : ''}
+
+      ${app.cwd ? `<div class="tooltip-cwd" title="${this.escapeHtml(app.cwd)}">📂 ${this.escapeHtml(app.cwd)}</div>` : ''}
 
       ${networkBoxHtml}
 
@@ -668,6 +768,8 @@ class RadarGalaxy {
         </button>
       </div>
     `;
+
+    this.positionTooltip(node);
   }
 
   openAppUrl(app) {
@@ -690,6 +792,7 @@ class RadarGalaxy {
   unpin() {
     this.pinnedNode = null;
     this.hideTooltip();
+    window.navigatorPanel?.highlight(null, false);
   }
 
   hideTooltip() {

@@ -7,6 +7,7 @@
 class CardsRenderer {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
+    this.renderedSignature = '';
   }
 
   render(apps) {
@@ -14,6 +15,7 @@ class CardsRenderer {
 
     if (!apps || apps.length === 0) {
       this.container.innerHTML = '';
+      this.renderedSignature = '';
       const empty = document.getElementById('gridEmptyState');
       if (empty) empty.classList.remove('hidden');
       return;
@@ -21,6 +23,15 @@ class CardsRenderer {
 
     const empty = document.getElementById('gridEmptyState');
     if (empty) empty.classList.add('hidden');
+
+    // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
+    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.category}:${a.hasPortChanged}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
+      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
+    if (signature === this.renderedSignature) {
+      Telemetry.patch(this.container, apps);
+      return;
+    }
+    this.renderedSignature = signature;
 
     this.container.innerHTML = apps.map(app => this.createCardHtml(app)).join('');
 
@@ -118,7 +129,7 @@ class CardsRenderer {
     // PID chip
     const pidHtml = app.pid ? `
       <div class="meta-chip pid-chip" title="Process: ${this.escapeHtml(app.processName || '')}">
-        <span>PID:</span> <strong>${app.pid}</strong>
+        <span>${this.escapeHtml(app.processName || 'PID')}</span> <strong>${app.pid}</strong>
       </div>
     ` : (app.isManual ? `<div class="meta-chip pid-chip"><span>Manual Entry</span></div>` : '');
 
@@ -138,7 +149,7 @@ class CardsRenderer {
     }
 
     return `
-      <div class="app-card ${isSelf ? 'self-card' : ''}" data-port="${app.port}" data-category="${app.category}">
+      <div class="app-card ${isSelf ? 'self-card' : ''}" data-port="${app.port}" data-category="${app.category}" data-telemetry-port="${app.port}">
         <!-- Header -->
         <div class="card-header">
           <div class="card-header-left">
@@ -152,7 +163,7 @@ class CardsRenderer {
           </div>
 
           <div class="card-header-right">
-            ${app.latencyMs ? `<span class="latency-chip">${app.latencyMs}ms</span>` : ''}
+            ${app.latencyMs ? `<span class="latency-chip" data-tm="latency">${app.latencyMs}ms</span>` : ''}
             <span class="status-badge ${statusClass}">
               <span class="status-dot"></span>
               <span>${statusText}</span>
@@ -180,6 +191,8 @@ class CardsRenderer {
             ${gitHtml}
             ${pidHtml}
           </div>
+
+          ${Telemetry.stripHtml(app, { sparkWidth: 72, bare: true })}
 
           ${tagsHtml}
           ${remoteWarningHtml}

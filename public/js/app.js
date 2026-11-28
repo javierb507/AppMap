@@ -14,6 +14,8 @@ class AppState {
     this.primaryLanIp = null;
     this.networkIps = [];
     this.settings = { hostMode: 'auto', customHost: '' };
+    this.hostResources = null;
+    this.sseConnected = false;
 
     this.init();
   }
@@ -23,6 +25,7 @@ class AppState {
     window.ui = new UIController();
     window.modal = new ModalManager();
     window.radar = new RadarGalaxy('radarCanvas', 'radarTooltip');
+    window.navigatorPanel = new ProcessNavigator('navList');
     window.cards = new CardsRenderer('appsCardsContainer');
     window.table = new TableRenderer('matrixTableBody');
 
@@ -245,6 +248,7 @@ class AppState {
         if (data.primaryLanIp) this.primaryLanIp = data.primaryLanIp;
         if (data.networkIps) this.networkIps = data.networkIps;
         if (data.settings) this.settings = { ...this.settings, ...data.settings };
+        if (data.hostResources) this.setHostResources(data.hostResources);
         this.updateHostSelectorUi();
         this.setApps(data.apps, data.timestamp);
       }
@@ -253,11 +257,28 @@ class AppState {
     }
   }
 
+  setHostResources(host) {
+    this.hostResources = host;
+    window.navigatorPanel?.renderHostSummary(host);
+    const ramEl = document.getElementById('valHostRam');
+    const tagEl = document.getElementById('valTrackedRes');
+    if (ramEl) ramEl.textContent = `${Math.round(host.hostMemoryUsagePercent)}%`;
+    if (tagEl) tagEl.textContent = `RAM • apps ${Telemetry.formatMem(host.trackedMemoryMb)}`;
+    const card = document.getElementById('metricResources');
+    if (card) {
+      card.title = `Host RAM: ${(host.hostUsedMemoryMb / 1024).toFixed(1)} / ${host.hostTotalMemoryGb} GB used\n` +
+        `Tracked processes: ${Telemetry.formatCpu(host.trackedCpuPercent)} CPU, ${Telemetry.formatMem(host.trackedMemoryMb)} RAM (${host.trackedProcessCount} PIDs)\n` +
+        `Load avg (1m): ${host.loadAvg1m} on ${host.cpuCores} cores`;
+      card.dataset.loadTier = host.hostMemoryUsagePercent >= 90 ? 'hot' : host.hostMemoryUsagePercent >= 70 ? 'warm' : 'cool';
+    }
+  }
+
   async triggerRescan() {
     try {
       const res = await fetch('/api/scan', { method: 'POST' });
       const data = await res.json();
       if (data.success && data.apps) {
+        if (data.hostResources) this.setHostResources(data.hostResources);
         this.setApps(data.apps, data.timestamp);
       }
     } catch (err) {
@@ -416,6 +437,8 @@ class AppState {
         const desc = (app.description || '').toLowerCase();
         const tags = (app.tags || []).join(' ').toLowerCase();
         const gitBranch = (app.git?.branch || '').toLowerCase();
+        const procName = (app.processName || '').toLowerCase();
+        const command = (app.command || '').toLowerCase();
 
         const matches = (
           portStr.includes(query) ||
@@ -423,6 +446,8 @@ class AppState {
           title.includes(query) ||
           rawTitle.includes(query) ||
           framework.includes(query) ||
+          procName.includes(query) ||
+          command.includes(query) ||
           cwd.includes(query) ||
           desc.includes(query) ||
           tags.includes(query) ||
@@ -435,8 +460,9 @@ class AppState {
       return true;
     });
 
-    // Render to Active Views
+    // Render to Active Views (each view patches in place when its structure is unchanged)
     window.radar?.setApps(this.filteredApps);
+    window.navigatorPanel?.render(this.filteredApps);
     window.cards?.render(this.filteredApps);
     window.table?.render(this.filteredApps);
   }
@@ -450,6 +476,7 @@ class AppState {
       this.eventSource = new EventSource('/api/events');
       
       this.eventSource.addEventListener('connected', (e) => {
+        this.sseConnected = true;
         const dot = document.querySelector('.connection-status .status-dot');
         const label = document.querySelector('.connection-status .status-label');
         if (dot) dot.classList.add('pulsing');
@@ -459,8 +486,10 @@ class AppState {
       this.eventSource.addEventListener('apps_updated', (e) => {
         try {
           const payload = JSON.parse(e.data);
+          this.sseConnected = true;
           if (payload.primaryLanIp) this.primaryLanIp = payload.primaryLanIp;
           if (payload.networkIps) this.networkIps = payload.networkIps;
+          if (payload.hostResources) this.setHostResources(payload.hostResources);
           this.updateHostSelectorUi();
           if (payload.apps) {
             this.setApps(payload.apps, payload.timestamp);
@@ -489,6 +518,7 @@ class AppState {
       });
 
       this.eventSource.onerror = () => {
+        this.sseConnected = false;
         const dot = document.querySelector('.connection-status .status-dot');
         const label = document.querySelector('.connection-status .status-label');
         if (dot) dot.classList.remove('pulsing');
@@ -512,6 +542,8 @@ class AppState {
 
     if (this.pollIntervalMs > 0) {
       this.pollTimer = setInterval(() => {
+        // SSE already pushes live telemetry every scan; poll only as a fallback
+        if (this.sseConnected) return;
         this.fetchApps();
       }, this.pollIntervalMs);
     }

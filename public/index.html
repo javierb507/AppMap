@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/radar.css">
   <link rel="stylesheet" href="/css/components.css">
+  <link rel="stylesheet" href="/css/telemetry.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 fill=%22%23080b11%22 stroke=%22%2300f2fe%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2216%22 fill=%22%2300f2fe%22/><path d=%22M50 6 L50 94 M6 50 L94 50%22 stroke=%22%2300f2fe%22 stroke-width=%224%22 stroke-opacity=%220.4%22/></svg>">
 </head>
 <body class="dark-theme">
@@ -36,7 +37,7 @@
             <span class="beacon-ring ring-2"></span>
           </div>
           <div class="brand-text">
-            <h1 class="brand-title">AppMap <span class="brand-badge">:10000</span> <span class="app-version-badge" id="headerVersionBadge" title="App Version & Release Commit">v1.0.1</span></h1>
+            <h1 class="brand-title">AppMap <span class="brand-badge">:10000</span> <span class="app-version-badge" id="headerVersionBadge" title="App Version & Release Commit">v1.1.0</span></h1>
             <p class="brand-subtitle">Localhost Command Center & Port Radar</p>
           </div>
         </div>
@@ -124,6 +125,13 @@
           <div class="metric-info">
             <span class="metric-val" id="valAi">0</span>
             <span class="metric-tag">AI & Models</span>
+          </div>
+        </div>
+        <div class="metric-card metric-resources" id="metricResources" title="Host RAM in use and total CPU/RAM used by tracked listening processes">
+          <span class="metric-icon">🔥</span>
+          <div class="metric-info">
+            <span class="metric-val" id="valHostRam">–</span>
+            <span class="metric-tag" id="valTrackedRes">Host RAM</span>
           </div>
         </div>
       </div>
@@ -240,13 +248,45 @@
             </div>
           </div>
           
-          <div class="radar-canvas-wrap" id="radarCanvasWrap">
-            <canvas id="radarCanvas"></canvas>
-            
-            <!-- Hover Card Overlay for Radar Nodes -->
-            <div id="radarTooltip" class="radar-node-tooltip hidden">
-              <!-- Dynamically populated -->
+          <div class="radar-split">
+            <div class="radar-canvas-wrap" id="radarCanvasWrap">
+              <canvas id="radarCanvas"></canvas>
+
+              <!-- Hover Card Overlay for Radar Nodes -->
+              <div id="radarTooltip" class="radar-node-tooltip hidden">
+                <!-- Dynamically populated -->
+              </div>
+
+              <div class="radar-arc-legend" title="Arcs around each node show live resource load">
+                <span><i class="arc-swatch arc-outer"></i> Outer arc: CPU</span>
+                <span><i class="arc-swatch arc-inner"></i> Inner arc: RAM</span>
+                <span><i class="tier-dot tier-cool"></i>Low <i class="tier-dot tier-warm"></i>Elevated <i class="tier-dot tier-hot"></i>High</span>
+              </div>
             </div>
+
+            <!-- Docked App & Process Navigator -->
+            <aside class="radar-navigator" id="radarNavigator" aria-label="App and process navigator">
+              <button class="nav-collapse-btn" id="navCollapseBtn" title="Collapse Navigator">⟩</button>
+              <div class="nav-inner">
+                <div class="nav-header">
+                  <div class="nav-header-title">
+                    <span>🧭 App &amp; Process Navigator</span>
+                    <span class="nav-count" id="navCount">0</span>
+                  </div>
+                  <div class="nav-host-summary" id="navHostSummary">
+                    <div class="nav-host-tracked">Collecting host metrics…</div>
+                  </div>
+                  <div class="nav-sort-pills" id="navSortPills" role="group" aria-label="Sort navigator">
+                    <button class="nav-sort-pill" data-sort="cpu" title="Sort by CPU, highest first">CPU ↓</button>
+                    <button class="nav-sort-pill" data-sort="mem" title="Sort by RAM, highest first">RAM ↓</button>
+                    <button class="nav-sort-pill" data-sort="port" title="Sort by port, ascending">Port ↑</button>
+                    <button class="nav-sort-pill" data-sort="name" title="Sort by name">Name</button>
+                  </div>
+                  <div class="nav-hint">Filter with the search bar above (<kbd>/</kbd>) • Click a row to lock it on the radar</div>
+                </div>
+                <div class="nav-list" id="navList"></div>
+              </div>
+            </aside>
           </div>
         </div>
       </section>
@@ -277,6 +317,9 @@
                 <th class="th-app sortable" data-sort="title">Application / Title</th>
                 <th class="th-framework sortable" data-sort="framework">Framework</th>
                 <th class="th-latency sortable" data-sort="latency">Latency</th>
+                <th class="th-cpu sortable" data-sort="cpuPercent">CPU %</th>
+                <th class="th-mem sortable" data-sort="memoryMb">RAM</th>
+                <th class="th-uptime sortable" data-sort="uptimeSec">Uptime</th>
                 <th class="th-pid sortable" data-sort="pid">PID</th>
                 <th class="th-cwd">Working Directory</th>
                 <th class="th-git">Git Branch</th>
@@ -296,7 +339,7 @@
     <footer class="app-footer">
       <div class="footer-left">
         <span class="hub-pill">📍 AppMap Hub on Port <strong>10000</strong></span>
-        <span class="footer-version-tag" id="footerVersionTag" title="App Version & Commit Date">v1.0.1</span>
+        <span class="footer-version-tag" id="footerVersionTag" title="App Version & Commit Date">v1.1.0</span>
         <span class="last-scanned" id="lastScannedText">Last scanned: Just now</span>
       </div>
       <div class="footer-center">
@@ -407,7 +450,12 @@
               <div class="tech-item"><span class="tech-k">Git Branch:</span> <span class="tech-v" id="techGit">-</span></div>
               <div class="tech-item"><span class="tech-k">Binding Host:</span> <span class="tech-v code-font" id="techHost">-</span></div>
               <div class="tech-item"><span class="tech-k">LAN Exposure:</span> <span class="tech-v" id="techScope">-</span></div>
+              <div class="tech-item"><span class="tech-k">CPU Usage:</span> <span class="tech-v" id="techCpu">-</span></div>
+              <div class="tech-item"><span class="tech-k">Memory (RSS):</span> <span class="tech-v" id="techMem">-</span></div>
+              <div class="tech-item"><span class="tech-k">Share of Host RAM:</span> <span class="tech-v" id="techMemPct">-</span></div>
+              <div class="tech-item"><span class="tech-k">Process Uptime:</span> <span class="tech-v" id="techUptime">-</span></div>
             </div>
+            <div class="tech-item full-width"><span class="tech-k">Resource Trend:</span> <span class="tech-v" id="techTrend">-</span></div>
             <div class="tech-item full-width"><span class="tech-k">LAN URL:</span> <span class="tech-v code-font" id="techLanUrl">-</span></div>
             <div class="tech-item full-width"><span class="tech-k">Local URL:</span> <span class="tech-v code-font" id="techLocalUrl">-</span></div>
             <div class="tech-item full-width"><span class="tech-k">Working Dir:</span> <span class="tech-v code-font" id="techCwd">-</span></div>
@@ -522,7 +570,9 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Scripts -->
+  <script src="/js/telemetry.js"></script>
   <script src="/js/radar.js"></script>
+  <script src="/js/navigator.js"></script>
   <script src="/js/cards.js"></script>
   <script src="/js/table.js"></script>
   <script src="/js/modal.js"></script>

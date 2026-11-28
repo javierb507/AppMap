@@ -78,6 +78,7 @@ app.get('/api/health', (req, res) => {
     fileManager: platform.fileManagerName(),
     primaryLanIp: platform.getPrimaryLanIp(),
     networkIps: platform.getNetworkIps(),
+    hostResources: scanner.hostResources || platform.getHostResources(scanner.cachedApps),
     settings: store.getSettings(),
     version: versionInfo.version,
     commitHash: versionInfo.commitHash,
@@ -129,6 +130,7 @@ app.get('/api/apps', async (req, res) => {
       timestamp: scanner.lastScanTime,
       primaryLanIp: scanner.primaryLanIp || platform.getPrimaryLanIp(),
       networkIps: scanner.networkIps || platform.getNetworkIps(),
+      hostResources: scanner.hostResources || platform.getHostResources(apps),
       settings: store.getSettings(),
       count: apps.length,
       apps
@@ -144,18 +146,22 @@ app.post('/api/scan', async (req, res) => {
     const apps = await scanner.scan(PORT);
     const primaryLanIp = scanner.primaryLanIp || platform.getPrimaryLanIp();
     const networkIps = scanner.networkIps || platform.getNetworkIps();
+    const hostResources = scanner.hostResources || platform.getHostResources(apps);
     broadcastSse('apps_updated', {
       apps,
       count: apps.length,
       timestamp: scanner.lastScanTime,
       primaryLanIp,
-      networkIps
+      networkIps,
+      hostResources,
+      topologyChanged: true
     });
     res.json({
       success: true,
       timestamp: scanner.lastScanTime,
       primaryLanIp,
       networkIps,
+      hostResources,
       count: apps.length,
       apps
     });
@@ -388,14 +394,18 @@ setInterval(async () => {
   try {
     const apps = await scanner.scan(PORT);
     const signature = apps.map(a => `${a.port}:${a.pid}:${a.isOnline}:${a.isFavorite}:${a.fingerprint}:${a.hasPortChanged}:${a.customIcon || ''}`).join('|');
-    if (signature !== previousPortsSignature) {
-      previousPortsSignature = signature;
+    const topologyChanged = signature !== previousPortsSignature;
+    previousPortsSignature = signature;
+
+    if (topologyChanged || sseClients.size > 0) {
       broadcastSse('apps_updated', {
         apps,
         count: apps.length,
         timestamp: scanner.lastScanTime,
         primaryLanIp: scanner.primaryLanIp || platform.getPrimaryLanIp(),
-        networkIps: scanner.networkIps || platform.getNetworkIps()
+        networkIps: scanner.networkIps || platform.getNetworkIps(),
+        hostResources: scanner.hostResources || platform.getHostResources(apps),
+        topologyChanged
       });
     }
   } catch (err) {
