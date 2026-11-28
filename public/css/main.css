@@ -9,7 +9,13 @@
   --bg-surface-elevated: #131926;
   --bg-card: rgba(18, 24, 38, 0.72);
   --bg-card-hover: rgba(26, 35, 56, 0.85);
-  
+  --bg-chip: #1a2338;
+  --bg-chip-strong: #243049;
+
+  /* Canvas ink — radar reads these so each skin can retint the grid */
+  --canvas-grid: rgba(0, 242, 254, 0.07);
+  --canvas-label: rgba(255, 255, 255, 0.7);
+
   --border-subtle: rgba(255, 255, 255, 0.07);
   --border-light: rgba(255, 255, 255, 0.14);
   --border-active: rgba(0, 242, 254, 0.4);
@@ -45,14 +51,21 @@
   --transition-normal: 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* Light Theme Variables & Overrides */
-body.light-theme {
+/* ==========================================================================
+   LIGHT FAMILY — shared chrome for every light-background skin.
+   Skin token blocks live further down and override these.
+   ========================================================================== */
+body.is-light {
   --bg-deep: #f8fafc;
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
   --bg-card: rgba(255, 255, 255, 0.92);
   --bg-card-hover: #ffffff;
-  
+  --bg-chip: #f1f5f9;
+  --bg-chip-strong: #e2e8f0;
+  --canvas-grid: rgba(15, 23, 42, 0.07);
+  --canvas-label: #0f172a;
+
   --border-subtle: rgba(15, 23, 42, 0.08);
   --border-light: rgba(15, 23, 42, 0.16);
   --border-active: rgba(8, 145, 178, 0.5);
@@ -72,125 +85,125 @@ body.light-theme {
   --text-highlight: #020617;
 }
 
-body.light-theme .ambient-glow {
+body.is-light .ambient-glow {
   opacity: 0.08;
 }
 
-body.light-theme .glow-cyan {
-  background: radial-gradient(circle, #38bdf8 0%, transparent 70%);
+body.is-light .glow-cyan {
+  background: radial-gradient(circle, var(--neon-blue) 0%, transparent 70%);
 }
 
-body.light-theme .glow-purple {
-  background: radial-gradient(circle, #a855f7 0%, transparent 70%);
+body.is-light .glow-purple {
+  background: radial-gradient(circle, var(--neon-purple) 0%, transparent 70%);
 }
 
-body.light-theme .brand-title {
-  background: linear-gradient(135deg, #0f172a 30%, #0284c7 100%);
+body.is-light .brand-title {
+  background: linear-gradient(135deg, var(--text-main) 30%, var(--neon-cyan) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-body.light-theme .brand-badge {
-  background: rgba(2, 132, 199, 0.1);
-  border-color: rgba(2, 132, 199, 0.3);
-  color: #0284c7;
-  -webkit-text-fill-color: #0284c7;
+body.is-light .brand-badge {
+  background: color-mix(in srgb, var(--neon-cyan) 10%, transparent);
+  border-color: color-mix(in srgb, var(--neon-cyan) 30%, transparent);
+  color: var(--neon-cyan);
+  -webkit-text-fill-color: var(--neon-cyan);
 }
 
-body.light-theme .app-version-badge {
-  background: rgba(16, 185, 129, 0.12);
-  border-color: rgba(16, 185, 129, 0.35);
-  color: #059669;
-  -webkit-text-fill-color: #059669;
+body.is-light .app-version-badge {
+  background: color-mix(in srgb, var(--neon-green) 12%, transparent);
+  border-color: color-mix(in srgb, var(--neon-green) 35%, transparent);
+  color: var(--neon-green);
+  -webkit-text-fill-color: var(--neon-green);
 }
 
-body.light-theme .footer-version-tag {
-  background: rgba(15, 23, 42, 0.05);
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #64748b;
+body.is-light .footer-version-tag {
+  background: var(--border-subtle);
+  border-color: var(--border-light);
+  color: var(--text-dim);
 }
 
-body.light-theme .metric-card {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.08);
+body.is-light .metric-card {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);
 }
 
-body.light-theme .btn-secondary {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.15);
-  color: #0f172a;
+body.is-light .btn-secondary {
+  background: var(--bg-surface);
+  border-color: var(--border-light);
+  color: var(--text-main);
 }
 
-body.light-theme .btn-secondary:hover {
-  background: #f1f5f9;
-  border-color: #0284c7;
-  color: #0284c7;
+body.is-light .btn-secondary:hover {
+  background: var(--bg-chip);
+  border-color: var(--neon-cyan);
+  color: var(--neon-cyan);
 }
 
-body.light-theme .search-box input {
-  background: #ffffff;
-  border-color: rgba(15, 23, 42, 0.12);
-  color: #0f172a;
+body.is-light .search-box input {
+  background: var(--bg-surface);
+  border-color: var(--border-light);
+  color: var(--text-main);
 }
 
-body.light-theme .search-box input:focus {
-  background: #ffffff;
-  border-color: #0284c7;
-  box-shadow: 0 0 12px rgba(2, 132, 199, 0.15);
+body.is-light .search-box input:focus {
+  background: var(--bg-surface);
+  border-color: var(--neon-cyan);
+  box-shadow: 0 0 12px color-mix(in srgb, var(--neon-cyan) 15%, transparent);
 }
 
-body.light-theme .view-switcher,
-body.light-theme .refresh-selector,
-body.light-theme .scope-toggle {
-  background: #ffffff;
+body.is-light .view-switcher,
+body.is-light .refresh-selector,
+body.is-light .scope-toggle {
+  background: var(--bg-surface);
   border-color: rgba(15, 23, 42, 0.1);
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
 }
 
-body.light-theme .view-btn.active {
-  background: #f1f5f9;
-  color: #0f172a;
+body.is-light .view-btn.active {
+  background: var(--bg-chip);
+  color: var(--text-main);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
-body.light-theme .app-card {
+body.is-light .app-card {
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
 }
 
-body.light-theme .app-card:hover {
+body.is-light .app-card:hover {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.1);
 }
 
-body.light-theme .meta-chip {
-  background: #f1f5f9;
-  color: #334155;
-  border-color: rgba(15, 23, 42, 0.06);
+body.is-light .meta-chip {
+  background: var(--bg-chip);
+  color: var(--text-muted);
+  border-color: var(--border-subtle);
 }
 
-body.light-theme .matrix-table th {
-  background: #f8fafc;
-  color: #64748b;
+body.is-light .matrix-table th {
+  background: var(--bg-deep);
+  color: var(--text-dim);
 }
 
-body.light-theme .matrix-table tr:hover td {
-  background: #f8fafc;
+body.is-light .matrix-table tr:hover td {
+  background: var(--bg-deep);
 }
 
-body.light-theme .modal-dialog {
-  background: #ffffff;
-  color: #0f172a;
+body.is-light .modal-dialog {
+  background: var(--bg-surface);
+  color: var(--text-main);
   box-shadow: 0 25px 70px rgba(0, 0, 0, 0.25);
 }
 
-body.light-theme .form-control {
-  background: #f8fafc;
-  border-color: rgba(15, 23, 42, 0.15);
-  color: #0f172a;
+body.is-light .form-control {
+  background: var(--bg-deep);
+  border-color: var(--border-light);
+  color: var(--text-main);
 }
 
-body.light-theme .tech-details-accordion {
-  background: #f8fafc;
+body.is-light .tech-details-accordion {
+  background: var(--bg-deep);
 }
 
 /* Scope Filter Toggle */
@@ -230,9 +243,9 @@ body.light-theme .tech-details-accordion {
   box-shadow: 0 2px 10px rgba(0, 242, 254, 0.3);
 }
 
-body.light-theme .scope-btn.active {
+body.is-light .scope-btn.active {
   background: var(--neon-cyan);
-  color: #ffffff;
+  color: var(--bg-surface);
 }
 
 .scope-badge {

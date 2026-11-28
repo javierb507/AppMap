@@ -3,7 +3,7 @@
 > **Stop the localhost chaos. Find every running app instantly.**  
 > The ultimate visual command center designed for modern multi-project development and vibe coding — never lose track of a dev port again.
 
-[![Release v1.1.0](https://img.shields.io/badge/release-v1.1.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.1.0)
+[![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.2.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-ISC-64748b?style=flat-square)](LICENSE)
@@ -32,6 +32,7 @@ Ever had a development session that looked like this?
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
+- 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
 - 🌟 **Star Your Daily Drivers**: Pin key apps as favorites with glowing celestial halos on the radar and dedicated 1-click filtering.
 - 🛠️ **1-Click Actions**: Open apps in browser, reveal project folders in Finder/Explorer, and gracefully terminate zombie processes with one click.
 - 🌍 **True Multiplatform**: Zero native dependencies — runs identically on **macOS**, **Linux**, and **Windows** on fixed port **`http://localhost:10000`**.
@@ -219,7 +220,8 @@ App-map/
     │   ├── main.css      # Core tokens, dark cyberpunk theme, ambient glows, header
     │   ├── radar.css     # Orbital radar canvas and tooltip styles
     │   ├── components.css# Cards grid, matrix table, dialog modals, toasts
-    │   └── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
+    │   ├── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
+    │   └── skins.css     # Six skin palettes, skin picker, motion smoothing
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
         ├── telemetry.js  # Shared heat tiers, formatters, bars, sparklines, in-place patching
@@ -230,6 +232,18 @@ App-map/
         ├── modal.js      # Edit metadata, custom emoji palette & process kill dialogs
         └── ui.js         # Search, category filters, keyboard shortcuts ('/'), toasts
 ```
+
+---
+
+## 🏷️ Release Notes (v1.2.0)
+
+**Skins & Visual Smoothing** — six complete themes driven by one token set:
+- 🎨 **Four New Skins**: **Nord Arctic** (muted slate, low contrast), **Synthwave** (indigo with magenta/cyan bloom), **Matrix** (phosphor-green terminal with CRT scanlines), and **Solarized** (warm paper), joining the original **Cyber Obsidian** and **Daylight**.
+- 🧭 **Skin Picker**: Dropdown in the header with live palette swatches, keyboard dismissal and per-browser persistence, replacing the old two-state light/dark toggle.
+- 🖌️ **Fully Tokenized Canvas**: The radar's orbital rings, node hues, sweep beam, laser targeting, grid and labels now read the active skin's tokens instead of hardcoded hex values, so every skin repaints the whole radar.
+- 🧱 **Shared Light Chrome**: Light-background skins share one `.is-light` layer, so adding another light skin is a palette block rather than 50 overrides.
+- 🌊 **Motion Smoothing**: Telemetry bars ease to their new width instead of snapping each tick, skin swaps cross-fade, Navigator rows settle on re-sort, and scrollbars are themed. All of it collapses under `prefers-reduced-motion`.
+- 🐛 **Fixes**: Inactive category counts were white-on-white in light themes; the Matrix Table PID column wrapped once the resource columns landed.
 
 ---
 

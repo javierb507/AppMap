@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="/css/radar.css">
   <link rel="stylesheet" href="/css/components.css">
   <link rel="stylesheet" href="/css/telemetry.css">
+  <link rel="stylesheet" href="/css/skins.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 fill=%22%23080b11%22 stroke=%22%2300f2fe%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2216%22 fill=%22%2300f2fe%22/><path d=%22M50 6 L50 94 M6 50 L94 50%22 stroke=%22%2300f2fe%22 stroke-width=%224%22 stroke-opacity=%220.4%22/></svg>">
 </head>
 <body class="dark-theme">
@@ -37,7 +38,7 @@
             <span class="beacon-ring ring-2"></span>
           </div>
           <div class="brand-text">
-            <h1 class="brand-title">AppMap <span class="brand-badge">:10000</span> <span class="app-version-badge" id="headerVersionBadge" title="App Version & Release Commit">v1.1.0</span></h1>
+            <h1 class="brand-title">AppMap <span class="brand-badge">:10000</span> <span class="app-version-badge" id="headerVersionBadge" title="App Version & Release Commit">v1.2.0</span></h1>
             <p class="brand-subtitle">Localhost Command Center & Port Radar</p>
           </div>
         </div>
@@ -138,10 +139,14 @@
 
       <!-- Action Controls -->
       <div class="header-actions">
-        <button id="themeToggleBtn" class="btn btn-secondary btn-theme-toggle" title="Toggle Light / Dark mode">
-          <span id="themeToggleIcon">☀️</span>
-          <span id="themeToggleLabel">Light Mode</span>
-        </button>
+        <div class="skin-picker" id="skinPicker">
+          <button id="themeToggleBtn" class="btn btn-secondary btn-theme-toggle" title="Change skin" aria-haspopup="menu" aria-expanded="false">
+            <span id="themeToggleIcon">🌌</span>
+            <span id="themeToggleLabel">Cyber Obsidian</span>
+            <span class="skin-caret">▾</span>
+          </button>
+          <div class="skin-menu hidden" id="skinMenu" role="menu" aria-label="Skins"></div>
+        </div>
         <button id="btnManualAdd" class="btn btn-primary" title="Add manual port or remote tunnel">
           <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
           <span>Add Custom</span>
@@ -339,7 +344,7 @@
     <footer class="app-footer">
       <div class="footer-left">
         <span class="hub-pill">📍 AppMap Hub on Port <strong>10000</strong></span>
-        <span class="footer-version-tag" id="footerVersionTag" title="App Version & Commit Date">v1.1.0</span>
+        <span class="footer-version-tag" id="footerVersionTag" title="App Version & Commit Date">v1.2.0</span>
         <span class="last-scanned" id="lastScannedText">Last scanned: Just now</span>
       </div>
       <div class="footer-center">

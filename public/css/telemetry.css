@@ -587,13 +587,13 @@
 }
 
 /* Light theme */
-body.light-theme .tm-bar { background: rgba(15, 23, 42, 0.08); }
-body.light-theme .tm-strip,
-body.light-theme .nav-host-summary { background: #f1f5f9; }
-body.light-theme .radar-navigator { background: rgba(255, 255, 255, 0.9); }
-body.light-theme .nav-row { background: #ffffff; }
-body.light-theme .nav-row:hover { background: #f8fafc; }
-body.light-theme .radar-arc-legend { background: rgba(255, 255, 255, 0.8); }
-body.light-theme .tier-text-cool { color: #047857; }
-body.light-theme .tier-text-warm { color: #b45309; }
-body.light-theme .tier-text-hot  { color: #be123c; }
+body.is-light .tm-bar { background: rgba(15, 23, 42, 0.08); }
+body.is-light .tm-strip,
+body.is-light .nav-host-summary { background: #f1f5f9; }
+body.is-light .radar-navigator { background: rgba(255, 255, 255, 0.9); }
+body.is-light .nav-row { background: #ffffff; }
+body.is-light .nav-row:hover { background: #f8fafc; }
+body.is-light .radar-arc-legend { background: rgba(255, 255, 255, 0.8); }
+body.is-light .tier-text-cool { color: #047857; }
+body.is-light .tier-text-warm { color: #b45309; }
+body.is-light .tier-text-hot  { color: #be123c; }

@@ -36,8 +36,38 @@ class RadarGalaxy {
     this.init();
   }
 
+  /**
+   * Canvas can't use CSS vars, so snapshot the active skin's tokens whenever it
+   * changes. Called from UIController.applyTheme().
+   */
+  readThemeColors() {
+    const cs = getComputedStyle(document.body);
+    const v = (name, fallback) => (cs.getPropertyValue(name) || '').trim() || fallback;
+    this.theme = {
+      accent: v('--neon-cyan', '#00f2fe'),
+      purple: v('--neon-purple', '#9d4edd'),
+      green: v('--neon-green', '#10b981'),
+      amber: v('--neon-amber', '#f59e0b'),
+      grid: v('--canvas-grid', 'rgba(255,255,255,0.07)'),
+      label: v('--canvas-label', 'rgba(255,255,255,0.7)'),
+      surface: v('--bg-surface', '#0b101d'),
+      elevated: v('--bg-surface-elevated', '#1a233a'),
+      ink: v('--text-highlight', '#ffffff'),
+      dim: v('--text-dim', '#475569')
+    };
+
+    // Orbital ring hues follow the skin too, otherwise every skin draws the same radar
+    if (this.rings) {
+      this.rings[0].color = this.theme.accent;
+      this.rings[1].color = this.theme.purple;
+      this.rings[2].color = this.theme.green;
+      this.rings[3].color = this.theme.dim;
+    }
+  }
+
   init() {
     this.externalHoverPort = null;
+    this.readThemeColors();
     this.resize();
     window.addEventListener('resize', () => this.resize());
 
@@ -243,11 +273,12 @@ class RadarGalaxy {
   }
 
   getNodeColor(app) {
-    if (app.category === 'web') return '#00f2fe';
-    if (app.category === 'api') return '#9d4edd';
-    if (app.category === 'ai') return '#10b981';
-    if (app.category === 'db') return '#f59e0b';
-    return '#64748b';
+    const t = this.theme || {};
+    if (app.category === 'web') return t.accent || '#00f2fe';
+    if (app.category === 'api') return t.purple || '#9d4edd';
+    if (app.category === 'ai') return t.green || '#10b981';
+    if (app.category === 'db') return t.amber || '#f59e0b';
+    return t.dim || '#64748b';
   }
 
   startLoop() {
@@ -264,7 +295,7 @@ class RadarGalaxy {
 
   draw() {
     const ctx = this.ctx;
-    const isLight = document.body.classList.contains('light-theme');
+    const isLight = document.body.classList.contains('is-light');
     ctx.clearRect(0, 0, this.width, this.height);
 
     // 1. Rings & Crosshairs
@@ -296,7 +327,7 @@ class RadarGalaxy {
 
     // Crosshairs
     ctx.beginPath();
-    ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.04)';
+    ctx.strokeStyle = this.theme.grid;
     ctx.lineWidth = 1;
     ctx.moveTo(cx - 360, cy);
     ctx.lineTo(cx + 360, cy);
@@ -316,7 +347,7 @@ class RadarGalaxy {
 
       // Ring Label along upper arc
       ctx.font = '10px "JetBrains Mono", monospace';
-      ctx.fillStyle = isLight ? '#475569' : (ring.color + '88');
+      ctx.fillStyle = isLight ? this.theme.dim : (ring.color + '88');
       ctx.textAlign = 'center';
       ctx.textBaseline = 'bottom';
       ctx.fillText(ring.label, cx, cy - ring.r - 5);
@@ -355,9 +386,9 @@ class RadarGalaxy {
     ctx.beginPath();
     ctx.moveTo(0, 0);
     ctx.lineTo(Math.cos(this.sweepAngle) * maxR, Math.sin(this.sweepAngle) * maxR);
-    ctx.strokeStyle = isLight ? 'rgba(2, 132, 199, 0.7)' : 'rgba(0, 242, 254, 0.7)';
+    ctx.strokeStyle = this.theme.accent;
     ctx.lineWidth = 1.5;
-    ctx.shadowColor = isLight ? '#0284c7' : '#00f2fe';
+    ctx.shadowColor = this.theme.accent;
     ctx.shadowBlur = 8;
     ctx.stroke();
 
@@ -384,7 +415,7 @@ class RadarGalaxy {
 
     ctx.beginPath();
     ctx.arc(px, py, 3.5, 0, Math.PI * 2);
-    ctx.fillStyle = isLight ? '#0284c7' : '#ffffff';
+    ctx.fillStyle = this.theme.ink;
     ctx.shadowColor = ctx.fillStyle;
     ctx.shadowBlur = 10;
     ctx.fill();
@@ -400,7 +431,7 @@ class RadarGalaxy {
     ctx.save();
     // Center glowing halo
     const halo = ctx.createRadialGradient(cx, cy, 5, cx, cy, 38);
-    halo.addColorStop(0, isLight ? 'rgba(2, 132, 199, 0.25)' : 'rgba(0, 242, 254, 0.4)');
+    halo.addColorStop(0, `color-mix(in srgb, ${this.theme.accent} ${isLight ? 25 : 40}%, transparent)`);
     halo.addColorStop(1, 'rgba(0, 242, 254, 0)');
     ctx.beginPath();
     ctx.arc(cx, cy, 38, 0, Math.PI * 2);
@@ -410,24 +441,24 @@ class RadarGalaxy {
     // Center Core
     ctx.beginPath();
     ctx.arc(cx, cy, 18, 0, Math.PI * 2);
-    ctx.fillStyle = isLight ? '#ffffff' : '#080d1a';
-    ctx.strokeStyle = isLight ? '#0284c7' : '#00f2fe';
+    ctx.fillStyle = this.theme.surface;
+    ctx.strokeStyle = this.theme.accent;
     ctx.lineWidth = 2.5;
-    ctx.shadowColor = isLight ? '#0284c7' : '#00f2fe';
+    ctx.shadowColor = this.theme.accent;
     ctx.shadowBlur = isLight ? 8 : 14;
     ctx.stroke();
     ctx.fill();
 
     // Hub Icon / Text
     ctx.font = 'bold 8px "JetBrains Mono", monospace';
-    ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
+    ctx.fillStyle = this.theme.ink;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowBlur = 0;
     ctx.fillText('10000', cx, cy - 2);
 
     ctx.font = 'bold 7px sans-serif';
-    ctx.fillStyle = isLight ? '#0284c7' : '#00f2fe';
+    ctx.fillStyle = this.theme.accent;
     ctx.fillText('HUB', cx, cy + 7);
 
     ctx.restore();
@@ -453,7 +484,7 @@ class RadarGalaxy {
 
         ctx.lineCap = 'round';
         ctx.lineWidth = 2.5;
-        ctx.strokeStyle = isLight ? 'rgba(15, 23, 42, 0.08)' : 'rgba(255, 255, 255, 0.07)';
+        ctx.strokeStyle = this.theme.grid;
         ctx.beginPath(); ctx.arc(node.x, node.y, rOuter, 0, Math.PI * 2); ctx.stroke();
 
         if (cpuFrac > 0.005) {
@@ -518,7 +549,7 @@ class RadarGalaxy {
       // Main Node Circle
       ctx.beginPath();
       ctx.arc(node.x, node.y, (isHovered || isPinned) ? node.radius + 3 : node.radius, 0, Math.PI * 2);
-      ctx.fillStyle = isLight ? '#ffffff' : ((isHovered || isPinned) ? '#1a233a' : '#0b101d');
+      ctx.fillStyle = (isHovered || isPinned) ? this.theme.elevated : this.theme.surface;
       ctx.strokeStyle = node.color;
       ctx.lineWidth = (isHovered || isPinned) ? 3 : 2;
       ctx.shadowColor = node.color;
@@ -536,7 +567,7 @@ class RadarGalaxy {
       // Node Label (Port Number)
       ctx.shadowBlur = 0;
       ctx.font = 'bold 9px "JetBrains Mono", monospace';
-      ctx.fillStyle = isLight ? '#0f172a' : '#ffffff';
+      ctx.fillStyle = this.theme.ink;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       
@@ -547,7 +578,7 @@ class RadarGalaxy {
       if (isHovered || isPinned || node.ringIndex <= 1) {
         const iconPrefix = app.customIcon ? `${app.customIcon} ` : (app.hasPortChanged ? '🔄 ' : '');
         ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = isLight ? '#0f172a' : ((isHovered || isPinned) ? '#ffffff' : 'rgba(255, 255, 255, 0.7)');
+        ctx.fillStyle = (isHovered || isPinned) ? this.theme.ink : this.theme.label;
         ctx.fillText(iconPrefix + this.truncate(app.title, 18), node.x, node.y + node.radius + 18);
       }
 
