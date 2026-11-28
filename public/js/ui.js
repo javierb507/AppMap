@@ -16,22 +16,29 @@ class UIController {
     this.currentScope = 'apps'; // 'apps' (default: real dev apps) or 'all' (technical open ports)
     this.currentCategory = 'all';
     this.searchQuery = '';
-    this.currentTheme = localStorage.getItem('appmap_theme') || 'dark';
+    this.currentTheme = UIController.SKINS.some(s => s.id === localStorage.getItem('appmap_theme'))
+      ? localStorage.getItem('appmap_theme')
+      : 'dark';
 
     this.init();
   }
 
+  /** `light` is true for skins with a light background (shared `.is-light` chrome). */
+  static get SKINS() {
+    return [
+      { id: 'dark',      cls: 'dark-theme',      name: 'Cyber Obsidian', icon: '🌌', light: false, hint: 'Default neon glow' },
+      { id: 'nord',      cls: 'nord-theme',      name: 'Nord Arctic',    icon: '🧊', light: false, hint: 'Muted slate, easy on the eyes' },
+      { id: 'synthwave', cls: 'synthwave-theme', name: 'Synthwave',      icon: '🌆', light: false, hint: 'Magenta and cyan bloom' },
+      { id: 'matrix',    cls: 'matrix-theme',    name: 'Matrix',         icon: '🖥️', light: false, hint: 'Phosphor green terminal' },
+      { id: 'light',     cls: 'light-theme',     name: 'Daylight',       icon: '☀️', light: true,  hint: 'Clean white' },
+      { id: 'solarized', cls: 'solarized-theme', name: 'Solarized',      icon: '📜', light: true,  hint: 'Warm paper tones' }
+    ];
+  }
+
   init() {
-    // 1. Theme Management (Light / Dark)
+    // 1. Skin Management
     this.applyTheme(this.currentTheme);
-    const themeBtn = document.getElementById('themeToggleBtn');
-    if (themeBtn) {
-      themeBtn.addEventListener('click', () => {
-        this.currentTheme = this.currentTheme === 'dark' ? 'light' : 'dark';
-        this.applyTheme(this.currentTheme);
-        this.showToast(`Switched to ${this.currentTheme === 'light' ? 'Light' : 'Dark'} mode`, 'info');
-      });
-    }
+    this.buildSkinMenu();
 
     // 2. Scope Filter (Dev Apps Focus vs Technical All Ports)
     const scopeToggle = document.getElementById('scopeToggle');
@@ -136,18 +143,70 @@ class UIController {
     }
   }
 
+  buildSkinMenu() {
+    const btn = document.getElementById('themeToggleBtn');
+    const menu = document.getElementById('skinMenu');
+    if (!btn || !menu) return;
+
+    menu.innerHTML = UIController.SKINS.map(s => `
+      <button class="skin-option" role="menuitemradio" data-skin="${s.id}" aria-checked="false">
+        <span class="skin-swatch skin-swatch-${s.id}" aria-hidden="true"></span>
+        <span class="skin-option-text">
+          <span class="skin-option-name">${s.icon} ${s.name}</span>
+          <span class="skin-option-hint">${s.hint}</span>
+        </span>
+        <span class="skin-check">✓</span>
+      </button>`).join('');
+
+    const close = () => { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const open = menu.classList.toggle('hidden');
+      btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+    });
+    menu.addEventListener('click', (e) => {
+      const opt = e.target.closest('.skin-option');
+      if (!opt) return;
+      const skin = UIController.SKINS.find(s => s.id === opt.dataset.skin);
+      this.currentTheme = opt.dataset.skin;
+      this.applyTheme(this.currentTheme);
+      close();
+      this.showToast(`${skin.icon} ${skin.name} skin applied`, 'info');
+    });
+    document.addEventListener('click', (e) => {
+      if (!menu.classList.contains('hidden') && !e.target.closest('#skinPicker')) close();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+    this.syncSkinMenu();
+  }
+
+  syncSkinMenu() {
+    document.querySelectorAll('#skinMenu .skin-option').forEach(o => {
+      const on = o.dataset.skin === this.currentTheme;
+      o.classList.toggle('active', on);
+      o.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+
   applyTheme(theme) {
-    localStorage.setItem('appmap_theme', theme);
-    document.body.classList.toggle('light-theme', theme === 'light');
-    document.body.classList.toggle('dark-theme', theme === 'dark');
+    const skin = UIController.SKINS.find(s => s.id === theme) || UIController.SKINS[0];
+    localStorage.setItem('appmap_theme', skin.id);
+
+    // Swap skin classes, then the shared light-family flag the CSS and canvas read
+    document.body.classList.remove(...UIController.SKINS.map(s => s.cls));
+    document.body.classList.add(skin.cls);
+    document.body.classList.toggle('is-light', skin.light);
 
     const icon = document.getElementById('themeToggleIcon');
     const label = document.getElementById('themeToggleLabel');
-    if (icon) icon.textContent = theme === 'light' ? '🌙' : '☀️';
-    if (label) label.textContent = theme === 'light' ? 'Dark Mode' : 'Light Mode';
+    if (icon) icon.textContent = skin.icon;
+    if (label) label.textContent = skin.name;
+    this.syncSkinMenu();
 
-    // Refresh canvas colors
+    // Canvas colors are read per frame, but ring geometry is cached in resize()
     if (window.radar) {
+      window.radar.readThemeColors?.();
       window.radar.resize();
     }
   }
