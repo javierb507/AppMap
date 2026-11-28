@@ -40,10 +40,17 @@ Ever had a development session that looked like this?
 
 ## 📸 Screenshots & Visual Showcase
 
-### 🌌 Radar Galaxy View
-*Real-time orbital canvas mapping local services by port bands, featuring rotating radar sweep, live latency pings, star halos for favorites, and laser targeting inspection.*
+### 🌌 Radar Galaxy View & Docked Navigator
+*Real-time orbital canvas mapping local services by port bands — rotating radar sweep, live latency pings, star halos for favorites, radial CPU/RAM thermal arcs on every node, and the docked App & Process Navigator listing each app with its process name, PID, uptime and live resource bars.*
 
 ![Radar Galaxy View](docs/images/radar-galaxy-view.png)
+
+---
+
+### 🔥 Live Resource Telemetry & Target Lock
+*Sort the Navigator by `CPU ↓` or `RAM ↓` to surface the heaviest process instantly, then click its row to lock the node on the radar and open its action card with live CPU/RAM bars, uptime and 15-sample trend sparklines.*
+
+![App & Process Navigator with live telemetry](docs/images/radar-navigator-telemetry.png)
 
 ---
 
@@ -55,14 +62,14 @@ Ever had a development session that looked like this?
 ---
 
 ### 🎨 App Icon & Visual Identity Picker
-*Custom visual identity manager with 1-click emoji palette, custom image/SVG URLs, live icon preview, and automatic disk/web favicon detection.*
+*Custom visual identity manager with 1-click emoji palette, custom image/SVG URLs, live icon preview, automatic disk/web favicon detection, and a System & Process Inspector showing live CPU, memory, host RAM share, uptime and resource trends.*
 
 ![App Icon Picker Dialog](docs/images/edit-modal-icons.png)
 
 ---
 
 ### 📊 Matrix Inspector Table
-*High-density developer table with sortable columns, live status codes, millisecond latencies, working directories, active Git branches, and inline process actions.*
+*High-density developer table with sortable columns, live status codes, millisecond latencies, per-process CPU %, RAM and uptime with inline sparklines, working directories, active Git branches, and inline process actions.*
 
 ![Matrix Table Inspector View](docs/images/matrix-table-view.png)
 

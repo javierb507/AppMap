@@ -539,6 +539,12 @@
   min-width: 96px;
 }
 
+/* Three new resource columns squeeze PID; keep it on one line */
+.matrix-table .th-pid,
+.matrix-table td.code-font {
+  white-space: nowrap;
+}
+
 .td-tm .tm-bar-row {
   grid-template-columns: 1fr 52px;
 }
