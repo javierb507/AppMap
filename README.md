@@ -3,7 +3,7 @@
 > **Stop the localhost chaos. Find every running app instantly.**  
 > The ultimate visual command center designed for modern multi-project development and vibe coding — never lose track of a dev port again.
 
-[![Release v1.2.0](https://img.shields.io/badge/release-v1.2.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.2.0)
+[![Release v1.3.0](https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.3.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-ISC-64748b?style=flat-square)](LICENSE)
@@ -30,6 +30,7 @@ Ever had a development session that looked like this?
 - 🔍 **Instant X-Ray Discovery**: Scans and identifies every active TCP listener, process name, PID, HTTP status, and response latency in sub-50ms without external agents.
 - 📁 **Repository & Git Context**: Automatically tracks which physical folder on disk (`cwd`) and Git branch (`main`, `feature/auth`) spawned each server.
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
+- 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
@@ -209,11 +210,13 @@ App-map/
 │   ├── platform.js       # Cross-platform layer (macOS, Linux, Windows) + process & host telemetry
 │   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer, telemetry history
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
-│   ├── store.js          # Persistent JSON store manager (port-shift & favorites)
+│   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
+│   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
 │   └── actions.js        # Process killer, open in browser / file manager
 ├── test/
 │   ├── platform.test.js  # Automated cross-platform test suite
-│   └── telemetry.test.js # Process/host telemetry parsers and aggregation
+│   ├── telemetry.test.js # Process/host telemetry parsers and aggregation
+│   └── watchdog.test.js  # Watch matching, grace window and transition logic
 └── public/
     ├── index.html        # Main dashboard SPA
     ├── css/
@@ -221,10 +224,12 @@ App-map/
     │   ├── radar.css     # Orbital radar canvas and tooltip styles
     │   ├── components.css# Cards grid, matrix table, dialog modals, toasts
     │   ├── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
+    │   ├── watchdog.css  # Alarm banner, bell picker, watch list
     │   └── skins.css     # Six skin palettes, skin picker, motion smoothing
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
         ├── telemetry.js  # Shared heat tiers, formatters, bars, sparklines, in-place patching
+        ├── watchdog.js   # Watch arming, alarm banner, notifications and chime
         ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
         ├── cards.js      # Developer cards grid renderer with port-shift badges
@@ -232,6 +237,18 @@ App-map/
         ├── modal.js      # Edit metadata, custom emoji palette & process kill dialogs
         └── ui.js         # Search, category filters, keyboard shortcuts ('/'), toasts
 ```
+
+---
+
+## 🏷️ Release Notes (v1.3.0)
+
+**Service Watchdog** — AppMap now tells you when something went down instead of waiting to be asked:
+- 🔔 **Arm any service**: Click the bell on a Navigator row, or watch a port that isn't up yet from the bell panel in the header.
+- 🧬 **Fingerprint-first matching**: Watches bind to the app's fingerprint by default, so a dev server hopping `5173 → 5174` is still the same service and never raises a false alarm. Port and process-name matching are available too.
+- ⏳ **Grace window**: A target must be missing for N consecutive scans (default 2) before the alarm trips, so an ordinary restart stays quiet.
+- 🚨 **Alarm surfaces**: A red banner listing every down service with how long it has been gone, a shaking bell with a count badge, a browser notification and a short synthesized tone — all fired on the **status transition only**, never on every 4-second tick.
+- 🟢 **Self-clearing**: The alarm disappears, and chimes a recovery tone, as soon as the service is listening again.
+- 🔕 **Mute or remove** individual watches; alarm state is in-memory only, so restarting AppMap never resurrects a stale alarm.
 
 ---
 

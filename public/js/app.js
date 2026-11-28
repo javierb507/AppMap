@@ -26,6 +26,7 @@ class AppState {
     window.modal = new ModalManager();
     window.radar = new RadarGalaxy('radarCanvas', 'radarTooltip');
     window.navigatorPanel = new ProcessNavigator('navList');
+    window.watchdog = new WatchdogPanel();
     window.cards = new CardsRenderer('appsCardsContainer');
     window.table = new TableRenderer('matrixTableBody');
 
@@ -249,6 +250,7 @@ class AppState {
         if (data.networkIps) this.networkIps = data.networkIps;
         if (data.settings) this.settings = { ...this.settings, ...data.settings };
         if (data.hostResources) this.setHostResources(data.hostResources);
+        if (data.watchdog) window.watchdog?.apply(data.watchdog);
         this.updateHostSelectorUi();
         this.setApps(data.apps, data.timestamp);
       }
@@ -279,6 +281,7 @@ class AppState {
       const data = await res.json();
       if (data.success && data.apps) {
         if (data.hostResources) this.setHostResources(data.hostResources);
+        if (data.watchdog) window.watchdog?.apply(data.watchdog);
         this.setApps(data.apps, data.timestamp);
       }
     } catch (err) {
@@ -490,11 +493,21 @@ class AppState {
           if (payload.primaryLanIp) this.primaryLanIp = payload.primaryLanIp;
           if (payload.networkIps) this.networkIps = payload.networkIps;
           if (payload.hostResources) this.setHostResources(payload.hostResources);
+          if (payload.watchdog) window.watchdog?.apply(payload.watchdog);
           this.updateHostSelectorUi();
           if (payload.apps) {
             this.setApps(payload.apps, payload.timestamp);
           }
         } catch (_) {}
+      });
+
+      // Status flips only — this is where notifications and the chime fire
+      this.eventSource.addEventListener('watchdog_changed', (e) => {
+        try { window.watchdog?.handleTransitions(JSON.parse(e.data)); } catch (_) {}
+      });
+
+      this.eventSource.addEventListener('watchlist_changed', (e) => {
+        try { window.watchdog?.apply(JSON.parse(e.data)); } catch (_) {}
       });
 
       this.eventSource.addEventListener('settings_changed', (e) => {

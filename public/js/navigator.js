@@ -74,6 +74,11 @@ class ProcessNavigator {
         window.modal?.openEditModal(app);
         return;
       }
+      if (action === 'watch') {
+        e.stopPropagation();
+        window.watchdog?.toggleForApp(app);
+        return;
+      }
       if (action === 'kill') {
         e.stopPropagation();
         window.modal?.openKillModal({ pid: app.pid, port: app.port, name: app.title, cwd: app.cwd });
@@ -121,7 +126,9 @@ class ProcessNavigator {
     }
 
     const sorted = this.sortApps(this.apps);
-    const order = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}`).join('|');
+    const order = sorted.map(a =>
+      `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${window.watchdog?.isWatched(a) ? 'w' : ''}`
+    ).join('|');
 
     // Same rows in the same order -> patch telemetry only
     if (!force && order === this.renderedOrder) {
@@ -164,6 +171,7 @@ class ProcessNavigator {
     const tier = hasM ? Telemetry.loadTier(app) : 'none';
     const proc = app.isManual ? 'Manual entry' : `${e(app.processName || 'process')}${app.pid ? ` • PID ${app.pid}` : ''}`;
     const statusDot = app.isHttp ? (app.status === 200 ? 'ok' : 'warn') : (app.isRawTcp ? 'tcp' : 'off');
+    const watched = Boolean(window.watchdog?.isWatched(app));
 
     const metrics = hasM ? `
       <div class="nav-metrics" data-telemetry-port="${app.port}">
@@ -184,6 +192,7 @@ class ProcessNavigator {
               <span class="nav-status-dot ${statusDot}"></span>
               <span class="nav-title-text">${e(app.title)}</span>
               ${app.isFavorite ? '<span class="nav-fav">★</span>' : ''}
+              ${watched ? '<span class="nav-watch-badge" title="Watched by the alarm">🔔</span>' : ''}
               ${app.isSelf ? '<span class="nav-hub-badge">HUB</span>' : ''}
             </div>
             <div class="nav-proc">${proc}</div>
@@ -193,6 +202,7 @@ class ProcessNavigator {
         ${metrics}
         <div class="nav-actions">
           <button class="nav-act" data-nav-action="open" title="Open in new tab">↗ Open</button>
+          <button class="nav-act ${watched ? 'nav-act-watched' : ''}" data-nav-action="watch" title="${watched ? 'Stop watching this service' : 'Alarm me when this stops listening'}">${watched ? '🔔' : '🔕'}</button>
           <button class="nav-act" data-nav-action="edit" title="Inspect / Edit">✏️</button>
           ${!app.isSelf && app.pid ? `<button class="nav-act nav-act-danger" data-nav-action="kill" title="Kill PID ${app.pid}">✕</button>` : ''}
         </div>
