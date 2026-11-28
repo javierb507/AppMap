@@ -1,0 +1,266 @@
+/* ==========================================================================
+   APPMAP: SERVICE WATCHDOG
+   Alarm banner, bell picker and watch list. All colors come from skin tokens.
+   ========================================================================== */
+
+/* --- Header bell --------------------------------------------------------- */
+.watch-picker { position: relative; }
+
+.btn-watch-bell { position: relative; padding-right: 0.9rem; }
+
+.btn-watch-bell.has-alarm {
+  border-color: var(--neon-rose);
+  color: var(--neon-rose);
+  animation: watch-bell-shake 1.6s ease-in-out infinite;
+}
+
+@keyframes watch-bell-shake {
+  0%, 82%, 100% { transform: rotate(0deg); }
+  86% { transform: rotate(-11deg); }
+  90% { transform: rotate(9deg); }
+  94% { transform: rotate(-5deg); }
+}
+
+.watch-bell-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  padding: 0 4px;
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+  color: var(--bg-deep);
+  background: var(--neon-cyan);
+  border-radius: var(--radius-full);
+}
+
+.btn-watch-bell.has-alarm .watch-bell-count { background: var(--neon-rose); }
+.watch-bell-count.hidden { display: none; }
+
+/* --- Watch panel --------------------------------------------------------- */
+.watch-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 200;
+  width: 340px;
+  max-width: calc(100vw - 2rem);
+  padding: 0.6rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.35);
+}
+
+.watch-panel.hidden { display: none; }
+
+.watch-panel-head {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.2rem 0.3rem 0.5rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.watch-panel-hint {
+  font-size: 0.68rem;
+  color: var(--text-dim);
+}
+
+.watch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  max-height: 320px;
+  overflow-y: auto;
+  padding: 0.4rem 0;
+}
+
+.watch-empty {
+  padding: 0.9rem 0.5rem;
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: var(--text-dim);
+}
+
+.watch-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.5rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--bg-chip);
+}
+
+.watch-item.status-down {
+  border-color: var(--neon-rose);
+  background: color-mix(in srgb, var(--neon-rose) 12%, transparent);
+}
+
+.watch-dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-dim);
+}
+
+.watch-item.status-up .watch-dot { background: var(--neon-green); }
+.watch-item.status-waiting .watch-dot { background: var(--neon-amber); }
+.watch-item.status-down .watch-dot {
+  background: var(--neon-rose);
+  box-shadow: 0 0 0 0 var(--neon-rose);
+  animation: watch-pulse 1.4s ease-out infinite;
+}
+.watch-item.status-muted .watch-dot { background: var(--text-dim); opacity: 0.5; }
+
+@keyframes watch-pulse {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--neon-rose) 70%, transparent); }
+  100% { box-shadow: 0 0 0 7px transparent; }
+}
+
+.watch-item-text { min-width: 0; flex: 1; }
+
+.watch-item-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-item-meta {
+  font-size: 0.66rem;
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.watch-item-meta code {
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+
+.watch-btn {
+  flex: none;
+  padding: 0.2rem 0.35rem;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 0.75rem;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.watch-btn:hover { background: var(--bg-chip-strong); }
+.watch-btn-danger:hover { color: var(--neon-rose); border-color: var(--neon-rose); }
+
+.watch-add {
+  display: flex;
+  gap: 0.35rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.watch-add input {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.72rem;
+  padding: 0.35rem 0.5rem;
+}
+
+.watch-add button {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.72rem;
+}
+
+/* --- Alarm banner -------------------------------------------------------- */
+.alarm-banner {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 0 1.25rem 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: color-mix(in srgb, var(--neon-rose) 14%, transparent);
+  border: 1px solid var(--neon-rose);
+  border-radius: var(--radius-md);
+  animation: alarm-in 0.25s cubic-bezier(0.2, 0, 0.2, 1);
+}
+
+.alarm-banner.hidden { display: none; }
+
+@keyframes alarm-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to   { opacity: 1; transform: none; }
+}
+
+.alarm-icon { animation: alarm-blink 1.5s steps(1) infinite; }
+
+@keyframes alarm-blink {
+  0%, 60% { opacity: 1; }
+  61%, 100% { opacity: 0.35; }
+}
+
+.alarm-title {
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: var(--neon-rose);
+}
+
+.alarm-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.alarm-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  font-size: 0.72rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+}
+
+.alarm-item-meta {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  color: var(--text-dim);
+}
+
+.alarm-item-btn {
+  padding: 0.1rem 0.4rem;
+  font-size: 0.64rem;
+  background: transparent;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-full);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+
+.alarm-item-btn:hover { color: var(--neon-rose); border-color: var(--neon-rose); }
+
+/* --- Navigator row markers ----------------------------------------------- */
+.nav-watch-badge { font-size: 0.62rem; opacity: 0.85; }
+
+.nav-act-watched {
+  color: var(--neon-cyan);
+  border-color: var(--border-active);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-watch-bell.has-alarm,
+  .alarm-icon,
+  .watch-item.status-down .watch-dot { animation: none; }
+}

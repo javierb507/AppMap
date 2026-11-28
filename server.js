@@ -7,8 +7,10 @@ const scanner = require('./lib/scanner');
 const store = require('./lib/store');
 const actions = require('./lib/actions');
 const platform = require('./lib/platform');
+const { Watchdog } = require('./lib/watchdog');
 
 const app = express();
+const watchdog = new Watchdog();
 const PORT = parseInt(process.env.PORT, 10) || 10000;
 
 app.use(express.json());
@@ -16,6 +18,30 @@ app.use(express.static(path.join(__dirname, 'public')));
 
 // Store connected SSE clients for real-time live events
 const sseClients = new Set();
+
+/**
+ * Fold a fresh scan into the watchdog and announce any status flips.
+ * Only transitions are broadcast separately so clients notify on change
+ * rather than on every 4-second tick.
+ */
+function evaluateWatchdog(apps) {
+  const result = watchdog.evaluate(store.getWatchlist(), apps);
+  if (result.transitions.length > 0) {
+    broadcastSse('watchdog_changed', {
+      transitions: result.transitions.map(t => ({
+        id: t.entry.id,
+        label: t.entry.label,
+        matchType: t.entry.matchType,
+        value: t.entry.value,
+        from: t.from,
+        to: t.to
+      })),
+      downCount: result.downCount,
+      entries: result.entries
+    });
+  }
+  return result;
+}
 
 function broadcastSse(eventType, data) {
   const payload = `event: ${eventType}\ndata: ${JSON.stringify(data)}\n\n`;
@@ -79,6 +105,7 @@ app.get('/api/health', (req, res) => {
     primaryLanIp: platform.getPrimaryLanIp(),
     networkIps: platform.getNetworkIps(),
     hostResources: scanner.hostResources || platform.getHostResources(scanner.cachedApps),
+    watchdog: watchdog.snapshot(store.getWatchlist()),
     settings: store.getSettings(),
     version: versionInfo.version,
     commitHash: versionInfo.commitHash,
@@ -131,6 +158,7 @@ app.get('/api/apps', async (req, res) => {
       primaryLanIp: scanner.primaryLanIp || platform.getPrimaryLanIp(),
       networkIps: scanner.networkIps || platform.getNetworkIps(),
       hostResources: scanner.hostResources || platform.getHostResources(apps),
+      watchdog: watchdog.snapshot(store.getWatchlist()),
       settings: store.getSettings(),
       count: apps.length,
       apps
@@ -147,6 +175,7 @@ app.post('/api/scan', async (req, res) => {
     const primaryLanIp = scanner.primaryLanIp || platform.getPrimaryLanIp();
     const networkIps = scanner.networkIps || platform.getNetworkIps();
     const hostResources = scanner.hostResources || platform.getHostResources(apps);
+    const watch = evaluateWatchdog(apps);
     broadcastSse('apps_updated', {
       apps,
       count: apps.length,
@@ -154,6 +183,7 @@ app.post('/api/scan', async (req, res) => {
       primaryLanIp,
       networkIps,
       hostResources,
+      watchdog: watch,
       topologyChanged: true
     });
     res.json({
@@ -162,6 +192,7 @@ app.post('/api/scan', async (req, res) => {
       primaryLanIp,
       networkIps,
       hostResources,
+      watchdog: watch,
       count: apps.length,
       apps
     });
@@ -221,6 +252,55 @@ app.post('/api/apps/:port/favorite', (req, res) => {
 });
 
 // Add manual app entry
+// ---------------------------------------------------------------------------
+// Watchdog: alarm when a watched service stops listening
+// ---------------------------------------------------------------------------
+
+app.get('/api/watchlist', (req, res) => {
+  res.json({ success: true, ...watchdog.snapshot(store.getWatchlist()) });
+});
+
+app.post('/api/watchlist', (req, res) => {
+  try {
+    const { label, matchType, value, graceScans } = req.body || {};
+    if (value === undefined || value === null || value === '') {
+      return res.status(400).json({ success: false, error: 'A target value is required' });
+    }
+    const entry = store.addWatch({ label, matchType, value, graceScans });
+    if (!entry) return res.status(400).json({ success: false, error: 'Invalid watch target' });
+
+    const snapshot = evaluateWatchdog(scanner.cachedApps || []);
+    broadcastSse('watchlist_changed', snapshot);
+    res.json({ success: true, watch: entry, ...snapshot });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/watchlist/:id', (req, res) => {
+  try {
+    const entry = store.updateWatch(req.params.id, req.body || {});
+    if (!entry) return res.status(404).json({ success: false, error: 'Watch not found' });
+
+    const snapshot = evaluateWatchdog(scanner.cachedApps || []);
+    broadcastSse('watchlist_changed', snapshot);
+    res.json({ success: true, watch: entry, ...snapshot });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.delete('/api/watchlist/:id', (req, res) => {
+  try {
+    const removed = store.removeWatch(req.params.id);
+    const snapshot = evaluateWatchdog(scanner.cachedApps || []);
+    broadcastSse('watchlist_changed', snapshot);
+    res.json({ success: true, removed, ...snapshot });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 app.post('/api/apps/manual', (req, res) => {
   try {
     const { port, name, url, category, framework, notes, tags } = req.body;
@@ -397,6 +477,8 @@ setInterval(async () => {
     const topologyChanged = signature !== previousPortsSignature;
     previousPortsSignature = signature;
 
+    const watch = evaluateWatchdog(apps);
+
     if (topologyChanged || sseClients.size > 0) {
       broadcastSse('apps_updated', {
         apps,
@@ -405,6 +487,7 @@ setInterval(async () => {
         primaryLanIp: scanner.primaryLanIp || platform.getPrimaryLanIp(),
         networkIps: scanner.networkIps || platform.getNetworkIps(),
         hostResources: scanner.hostResources || platform.getHostResources(apps),
+        watchdog: watch,
         topologyChanged
       });
     }
