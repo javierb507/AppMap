@@ -688,7 +688,7 @@ class RadarGalaxy {
     this.tooltip.classList.remove('hidden');
     this.tooltip.classList.toggle('pinned', isPinned);
 
-    const statusClass = app.isHttp ? (app.status === 200 ? 'online-200' : 'online-warn') : (app.isRawTcp ? 'raw-tcp' : 'offline');
+    const statusClass = app.isHttp ? (app.status === 200 ? 'online-200' : 'online-warn') : (app.isRawTcp ? 'raw-tcp' : (app.isOnline ? 'online-warn' : 'offline'));
     const statusText = app.isHttp ? `${app.status} ${app.statusText || 'OK'}` : (app.statusText || 'TCP Service');
 
     const portShiftHtml = (app.hasPortChanged && app.previousPort) ? `
@@ -706,7 +706,7 @@ class RadarGalaxy {
     let iconHtml = '';
     if (app.customIcon) {
       if (app.customIcon.startsWith('http') || app.customIcon.startsWith('/') || app.customIcon.startsWith('data:')) {
-        iconHtml = `<img src="${app.customIcon}" style="width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:6px;" alt="">`;
+        iconHtml = `<img src="${this.escapeHtml(app.customIcon)}" style="width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:6px;" alt="">`;
       } else {
         iconHtml = `<span style="font-size:1.2rem; margin-right:6px; vertical-align:middle;">${this.escapeHtml(app.customIcon)}</span>`;
       }
@@ -714,7 +714,7 @@ class RadarGalaxy {
       const src = (app.favicon.startsWith('data:') || app.favicon.startsWith('/api/app-icon/')) 
         ? app.favicon 
         : `/api/favicon-proxy?url=${encodeURIComponent(app.favicon)}`;
-      iconHtml = `<img src="${src}" style="width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:6px;" onerror="this.style.display='none';" alt="">`;
+      iconHtml = `<img src="${this.escapeHtml(src)}" style="width:20px; height:20px; object-fit:contain; vertical-align:middle; margin-right:6px;" onerror="this.style.display='none';" alt="">`;
     }
 
     // Network row with quick copy
@@ -760,7 +760,7 @@ class RadarGalaxy {
           ${bindingBadge}
           <span class="status-badge ${statusClass}">
             <span class="status-dot"></span>
-            <span>${statusText}</span>
+            <span>${this.escapeHtml(statusText)}</span>
           </span>
           ${portShiftHtml}
         </div>
@@ -784,8 +784,8 @@ class RadarGalaxy {
       ${networkBoxHtml}
 
       <!-- Direct Prominent Open Button -->
-      <a href="${targetUrl}" target="_blank" rel="noopener noreferrer" class="tooltip-open-big" onclick="window.radar.openAppUrl(window.appState.getAppByPort(${app.port})); event.stopPropagation();">
-        <span>${openBtnText}</span>
+      <a href="${this.escapeHtml(targetUrl)}" target="_blank" rel="noopener noreferrer" class="tooltip-open-big" onclick="window.radar.openAppUrl(window.appState.getAppByPort(${app.port})); event.stopPropagation();">
+        <span>${this.escapeHtml(openBtnText)}</span>
         <span>↗</span>
       </a>
 
@@ -794,7 +794,7 @@ class RadarGalaxy {
         <button class="tooltip-btn tooltip-btn-secondary" onclick="window.modal.openEditModal(window.appState.getAppByPort(${app.port})); event.stopPropagation();">
           ✏️ Inspect / Edit
         </button>
-        <button class="tooltip-btn tooltip-btn-secondary ${app.isFavorite ? 'active' : ''}" onclick="window.appState.toggleFavorite(${app.port}, '${this.escapeHtml(app.fingerprint || '')}'); event.stopPropagation();" title="${app.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
+        <button class="tooltip-btn tooltip-btn-secondary ${app.isFavorite ? 'active' : ''}" onclick="window.appState.toggleFavorite(${app.port}, window.appState.getAppByPort(${app.port})?.fingerprint); event.stopPropagation();" title="${app.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
           ${app.isFavorite ? '★ Starred' : '☆ Star'}
         </button>
       </div>

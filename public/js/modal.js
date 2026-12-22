@@ -42,7 +42,6 @@ class ModalManager {
     // Emoji Palette Click Listeners
     const iconInput = document.getElementById('editCustomIconInput');
     const previewGlyph = document.getElementById('modalIconPreviewGlyph');
-    const previewBox = document.getElementById('modalIconPreview');
 
     document.querySelectorAll('.btn-emoji-pick').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -57,14 +56,7 @@ class ModalManager {
     // Custom Icon Input live change
     if (iconInput) {
       iconInput.addEventListener('input', (e) => {
-        const val = e.target.value.trim();
-        if (!val) {
-          if (previewGlyph) previewGlyph.innerHTML = '🌐';
-        } else if (val.startsWith('http') || val.startsWith('/') || val.startsWith('data:')) {
-          if (previewGlyph) previewGlyph.innerHTML = `<img src="${val}" alt="" onerror="this.outerHTML='🌐'">`;
-        } else {
-          if (previewGlyph) previewGlyph.innerHTML = val;
-        }
+        this.setPreviewIcon(e.target.value.trim());
       });
     }
 
@@ -90,24 +82,22 @@ class ModalManager {
   }
 
   updateIconPreview(app, customIcon = null) {
+    this.setPreviewIcon(customIcon || (customIcon === null && app?.customIcon) || app?.favicon || '');
+  }
+
+  /** Icons come from users and scanned pages, so never build this as HTML. */
+  setPreviewIcon(icon) {
     const previewGlyph = document.getElementById('modalIconPreviewGlyph');
     if (!previewGlyph) return;
-
-    const iconVal = customIcon !== null ? customIcon : (app?.customIcon || '');
-    if (iconVal) {
-      if (iconVal.startsWith('http') || iconVal.startsWith('/') || iconVal.startsWith('data:')) {
-        previewGlyph.innerHTML = `<img src="${iconVal}" alt="" onerror="this.outerHTML='🌐'">`;
-      } else {
-        previewGlyph.innerHTML = iconVal;
-      }
+    if (!/^(http|\/|data:)/.test(icon)) {
+      previewGlyph.textContent = icon || '🌐';
       return;
     }
-
-    if (app?.favicon) {
-      previewGlyph.innerHTML = `<img src="${app.favicon}" alt="" onerror="this.outerHTML='🌐'">`;
-    } else {
-      previewGlyph.innerHTML = '🌐';
-    }
+    const img = document.createElement('img');
+    img.alt = '';
+    img.onerror = () => { previewGlyph.textContent = '🌐'; };
+    img.src = icon;
+    previewGlyph.replaceChildren(img);
   }
 
   openEditModal(app) {
@@ -118,7 +108,7 @@ class ModalManager {
     document.getElementById('modalPortBadge').textContent = `:${app.port}`;
     document.getElementById('modalAppTitle').textContent = `Edit Details • ${app.title || `Port ${app.port}`}`;
 
-    document.getElementById('editTitleInput').value = app.rawTitle === app.title && !app.hasCustomMeta ? '' : (app.title || '');
+    document.getElementById('editTitleInput').value = app.customTitle || '';
     document.getElementById('editTitleInput').placeholder = app.rawTitle || `App on :${app.port}`;
 
     document.getElementById('editCategorySelect').value = app.category || 'web';
@@ -133,6 +123,9 @@ class ModalManager {
       b.classList.toggle('selected', b.getAttribute('data-emoji') === app.customIcon);
     });
     this.updateIconPreview(app, app.customIcon);
+
+    // Custom apps have nothing to reset to, so the same button removes them
+    document.getElementById('btnDeleteCustomMeta').textContent = app.isManual ? 'Remove Custom App' : 'Reset to Auto';
 
     // Populate Technical Deep-Dive Inspector
     document.getElementById('techPid').textContent = app.pid || 'N/A';
@@ -197,6 +190,8 @@ class ModalManager {
         window.ui?.showToast(`Saved identity & metadata for ${title || `:${port}`}`, 'success');
         this.editDialog.close();
         window.appState.fetchApps();
+      } else {
+        window.ui?.showToast(data.error, 'danger');
       }
     } catch (err) {
       window.ui?.showToast(`Error saving metadata: ${err.message}`, 'danger');
@@ -206,11 +201,15 @@ class ModalManager {
   async handleResetMeta() {
     const port = document.getElementById('editPortInput').value;
     const fingerprint = document.getElementById('editFingerprintInput').value;
+    const isManual = fingerprint.startsWith('manual:');
+    const url = isManual
+      ? `/api/apps/manual/${encodeURIComponent(fingerprint.slice('manual:'.length))}`
+      : `/api/apps/${port}/meta?fingerprint=${encodeURIComponent(fingerprint)}`;
     try {
-      const res = await fetch(`/api/apps/${port}/meta?fingerprint=${encodeURIComponent(fingerprint)}`, { method: 'DELETE' });
+      const res = await fetch(url, { method: 'DELETE' });
       const data = await res.json();
       if (data.success) {
-        window.ui?.showToast(`Reset metadata to automatic discovery`, 'info');
+        window.ui?.showToast(isManual ? 'Custom app removed' : 'Reset metadata to automatic discovery', 'info');
         this.editDialog.close();
         window.appState.fetchApps();
       }
@@ -244,6 +243,8 @@ class ModalManager {
         window.ui?.showToast(`Custom service "${name}" registered on :${port}`, 'success');
         this.manualDialog.close();
         window.appState.fetchApps();
+      } else {
+        window.ui?.showToast(data.error, 'danger');
       }
     } catch (err) {
       window.ui?.showToast(`Error adding service: ${err.message}`, 'danger');

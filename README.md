@@ -167,6 +167,18 @@ Open your browser at:
 
 Use another port with `PORT=12000 npm start` (macOS/Linux) or `$env:PORT=12000; npm start` (PowerShell).
 
+### Opening AppMap from another device
+
+AppMap can read your notes and stop your processes, so phones and other computers need a passcode. The computer running AppMap does not.
+
+1. On the computer running AppMap, open the **Host** menu at the top of the dashboard. The passcode is at the bottom, and is also printed in the terminal when AppMap starts.
+2. On the other device, open `http://<computer's IP>:10000` and enter it. Each browser is remembered for 90 days.
+
+- Choose your own passcode by starting AppMap with `APPMAP_PASSCODE` set. Use a long one. Changing it signs every device out.
+- Opening AppMap through its network IP or a custom hostname asks for the passcode even on the same computer. Use `http://localhost:10000` to skip it.
+- The passcode travels over plain HTTP, so use it on networks you trust, or put AppMap behind HTTPS.
+- If you run a reverse proxy on the same computer, make it send `X-Forwarded-For` (or keep the original `Host`). Without either, AppMap cannot tell its visitors from you and will not ask them for a passcode.
+
 ---
 
 ## 💻 Platform Support
@@ -212,11 +224,18 @@ App-map/
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
 │   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
+│   ├── identity.js       # Which stored app each port belongs to
+│   ├── access.js         # Passcode for other devices, cross-site request checks
+│   ├── login.html        # Passcode page shown to other devices
 │   └── actions.js        # Process killer, open in browser / file manager
 ├── test/
 │   ├── platform.test.js  # Automated cross-platform test suite
 │   ├── telemetry.test.js # Process/host telemetry parsers and aggregation
-│   └── watchdog.test.js  # Watch matching, grace window and transition logic
+│   ├── watchdog.test.js  # Watch matching, grace window and transition logic
+│   ├── access.test.js    # Local/remote detection, passcode lockout
+│   ├── identity.test.js  # Port shifts, notes and favorites, v1.3 data upgrade
+│   ├── prober.test.js    # IPv6, slow and stopped services
+│   └── server.test.js    # Access rules and custom apps against a running server
 └── public/
     ├── index.html        # Main dashboard SPA
     ├── css/
