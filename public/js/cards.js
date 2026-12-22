@@ -25,7 +25,7 @@ class CardsRenderer {
     if (empty) empty.classList.add('hidden');
 
     // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
-    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.category}:${a.hasPortChanged}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
+    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
       + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
     if (signature === this.renderedSignature) {
       Telemetry.patch(this.container, apps);
@@ -60,6 +60,9 @@ class CardsRenderer {
     } else if (app.isRawTcp) {
       statusClass = 'raw-tcp';
       statusText = 'TCP Socket';
+    } else if (app.isOnline) {
+      statusClass = 'online-warn';
+      statusText = app.statusText || 'No response';
     }
 
     // Framework badge
@@ -70,7 +73,7 @@ class CardsRenderer {
     let iconHtml = '';
     if (app.customIcon) {
       if (app.customIcon.startsWith('http') || app.customIcon.startsWith('/') || app.customIcon.startsWith('data:')) {
-        iconHtml = `<img src="${app.customIcon}" class="app-favicon" alt=""><span style="display:none;">${frameworkIcon}</span>`;
+        iconHtml = `<img src="${this.escapeHtml(app.customIcon)}" class="app-favicon" alt=""><span style="display:none;">${frameworkIcon}</span>`;
       } else {
         iconHtml = `<span class="app-custom-emoji" style="font-size:1.3rem;">${this.escapeHtml(app.customIcon)}</span>`;
       }
@@ -78,7 +81,7 @@ class CardsRenderer {
       const src = (app.favicon.startsWith('data:') || app.favicon.startsWith('/api/app-icon/')) 
         ? app.favicon 
         : `/api/favicon-proxy?url=${encodeURIComponent(app.favicon)}`;
-      iconHtml = `<img src="${src}" class="app-favicon" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" alt=""><span style="display:none;">${frameworkIcon}</span>`;
+      iconHtml = `<img src="${this.escapeHtml(src)}" class="app-favicon" onerror="this.style.display='none'; this.nextElementSibling.style.display='inline';" alt=""><span style="display:none;">${frameworkIcon}</span>`;
     } else {
       iconHtml = `<span>${frameworkIcon}</span>`;
     }
@@ -149,11 +152,11 @@ class CardsRenderer {
     }
 
     return `
-      <div class="app-card ${isSelf ? 'self-card' : ''}" data-port="${app.port}" data-category="${app.category}" data-telemetry-port="${app.port}">
+      <div class="app-card ${isSelf ? 'self-card' : ''}" data-port="${app.port}" data-category="${this.escapeHtml(app.category)}" data-telemetry-port="${app.port}">
         <!-- Header -->
         <div class="card-header">
           <div class="card-header-left">
-            <span class="port-pill" title="Click to copy URL: ${this.escapeHtml(targetUrl)}" data-copy-url="${targetUrl}">
+            <span class="port-pill" title="Click to copy URL: ${this.escapeHtml(targetUrl)}" data-copy-url="${this.escapeHtml(targetUrl)}">
               <span>:${app.port}</span>
               <svg class="copy-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
             </span>
@@ -166,7 +169,7 @@ class CardsRenderer {
             ${app.latencyMs ? `<span class="latency-chip" data-tm="latency">${app.latencyMs}ms</span>` : ''}
             <span class="status-badge ${statusClass}">
               <span class="status-dot"></span>
-              <span>${statusText}</span>
+              <span>${this.escapeHtml(statusText)}</span>
             </span>
             <button class="btn-fav-star ${isFav ? 'active' : ''}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" data-fav-port="${app.port}" data-fav-fp="${this.escapeHtml(app.fingerprint || '')}">
               ${isFav ? '★' : '☆'}
@@ -177,7 +180,7 @@ class CardsRenderer {
         <!-- Body -->
         <div class="card-body">
           <div class="card-title-row">
-            <div class="framework-icon-badge" title="${app.framework || app.processName || 'App'}">
+            <div class="framework-icon-badge" title="${this.escapeHtml(app.framework || app.processName || 'App')}">
               ${iconHtml}
             </div>
             <h3 class="card-title" title="${this.escapeHtml(app.title)}">${this.escapeHtml(app.title)}</h3>
@@ -200,11 +203,11 @@ class CardsRenderer {
 
         <!-- Actions -->
         <div class="card-actions">
-          <a href="${targetUrl}" target="_blank" class="btn-open-app" title="Launch ${this.escapeHtml(targetUrl)}">
-            <span>${openBtnLabel}</span>
+          <a href="${this.escapeHtml(targetUrl)}" target="_blank" class="btn-open-app" title="Launch ${this.escapeHtml(targetUrl)}">
+            <span>${this.escapeHtml(openBtnLabel)}</span>
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
           </a>
-          <button class="btn-card-action btn-edit-meta" title="Inspect & Edit Details" data-edit-port="${app.port}">
+          <button class="btn-card-action btn-edit-meta" title="Inspect & Edit Details" data-edit-id="${this.escapeHtml(app.id)}">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
           </button>
           ${!isSelf && app.pid ? `
@@ -272,11 +275,10 @@ class CardsRenderer {
     });
 
     // Edit Metadata Modal button
-    this.container.querySelectorAll('[data-edit-port]').forEach(el => {
+    this.container.querySelectorAll('[data-edit-id]').forEach(el => {
       el.addEventListener('click', (e) => {
         e.stopPropagation();
-        const port = el.getAttribute('data-edit-port');
-        const app = window.appState.getAppByPort(port);
+        const app = window.appState.getAppById(el.getAttribute('data-edit-id'));
         if (app && window.modal) {
           window.modal.openEditModal(app);
         }

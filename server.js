@@ -2,18 +2,60 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
-const https = require('https');
 const scanner = require('./lib/scanner');
 const store = require('./lib/store');
 const actions = require('./lib/actions');
 const platform = require('./lib/platform');
 const { Watchdog } = require('./lib/watchdog');
+const { AccessControl, isLocalRequest, isCrossSiteRequest } = require('./lib/access');
 
 const app = express();
 const watchdog = new Watchdog();
 const PORT = parseInt(process.env.PORT, 10) || 10000;
 
+const access = new AccessControl(store.getAccess());
+
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  if (!['GET', 'HEAD'].includes(req.method) && isCrossSiteRequest(req)) {
+    return res.status(403).json({ success: false, error: 'Requests from other websites are not allowed' });
+  }
+  next();
+});
+
 app.use(express.json());
+
+app.post('/api/access', (req, res) => {
+  const { ok, retryAfterSec } = access.tryPasscode(req.socket.remoteAddress, req.body?.passcode);
+  if (ok) {
+    res.setHeader('Set-Cookie', access.cookieHeader());
+    return res.json({ success: true });
+  }
+  if (retryAfterSec) {
+    res.setHeader('Retry-After', String(retryAfterSec));
+    return res.status(429).json({ success: false, error: `Too many attempts. Try again in ${retryAfterSec} seconds.` });
+  }
+  res.status(401).json({ success: false, error: 'That passcode is not right. Check it and try again.' });
+});
+
+// Everything below, static files included, needs this computer or a passcode
+app.use((req, res, next) => {
+  if (access.isAllowed(req)) return next();
+  if (req.path.startsWith('/api/')) {
+    return res.status(401).json({ success: false, error: 'Passcode required' });
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  res.status(401).sendFile(path.join(__dirname, 'lib', 'login.html'));
+});
+
+// Shown only on this computer, for typing into another device
+app.get('/api/access', (req, res) => {
+  if (!isLocalRequest(req)) return res.status(403).json({ success: false, error: 'Only available on the computer running AppMap' });
+  res.setHeader('Cache-Control', 'no-store');
+  res.json({ success: true, passcode: access.passcode });
+});
+
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Store connected SSE clients for real-time live events
@@ -206,24 +248,31 @@ app.post('/api/apps/:port/meta', (req, res) => {
   try {
     const port = req.params.port;
     const { title, category, tags, notes, url, framework, customIcon, fingerprint } = req.body;
-    const updated = store.setCustomMeta(port, {
-      title,
-      category,
-      tags,
-      notes,
-      url,
-      framework,
-      customIcon
-    }, fingerprint);
+    const meta = { title, category, tags, notes, url, framework, customIcon };
+    const manualId = manualIdOf(fingerprint);
+    const updated = manualId
+      ? store.updateManualApp(manualId, meta)
+      : store.setCustomMeta(port, meta, fingerprint);
+    if (!updated) return res.status(404).json({ success: false, error: 'Custom app not found' });
 
     // Notify clients
     broadcastSse('meta_changed', { port, fingerprint, meta: updated });
 
     res.json({ success: true, meta: updated });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(errorStatus(err)).json({ success: false, error: err.message });
   }
 });
+
+/** Custom apps are identified as "manual:<id>". */
+function manualIdOf(fingerprint) {
+  const match = /^manual:(.+)$/.exec(fingerprint || '');
+  return match ? match[1] : null;
+}
+
+function errorStatus(err) {
+  return err instanceof store.InvalidInputError ? 400 : 500;
+}
 
 // Clear custom metadata
 app.delete('/api/apps/:port/meta', (req, res) => {
@@ -321,7 +370,7 @@ app.post('/api/apps/manual', (req, res) => {
     broadcastSse('manual_added', entry);
     res.json({ success: true, app: entry });
   } catch (err) {
-    res.status(500).json({ success: false, error: err.message });
+    res.status(errorStatus(err)).json({ success: false, error: err.message });
   }
 });
 
@@ -379,6 +428,9 @@ app.post('/api/actions/open-folder', async (req, res) => {
   }
 });
 
+// An SVG opened directly could otherwise run its scripts as AppMap
+const ICON_CSP = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox";
+
 // Serve local project icons discovered on disk by scanner
 app.get('/api/app-icon/:port', (req, res) => {
   try {
@@ -397,6 +449,7 @@ app.get('/api/app-icon/:port', (req, res) => {
       '.webp': 'image/webp'
     };
     res.setHeader('Content-Type', mimeTypes[ext] || 'application/octet-stream');
+    res.setHeader('Content-Security-Policy', ICON_CSP);
     res.setHeader('Cache-Control', 'public, max-age=600');
     fs.createReadStream(iconPath).pipe(res);
   } catch (_) {
@@ -411,20 +464,27 @@ app.get('/api/favicon-proxy', (req, res) => {
   if (targetUrl.startsWith('data:')) {
     return res.redirect(targetUrl);
   }
-  if (!targetUrl.startsWith('http://localhost') && !targetUrl.startsWith('http://127.0.0.1')) {
+  let parsed;
+  try {
+    parsed = new URL(targetUrl);
+  } catch (_) {
+    return res.status(400).send('Invalid url parameter');
+  }
+  if (parsed.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
     return res.status(400).send('Invalid url parameter');
   }
 
   try {
-    const parsed = new URL(targetUrl);
-    const client = parsed.protocol === 'https:' ? https : http;
     let finished = false;
 
-    const proxyReq = client.get(targetUrl, { timeout: 1500 }, (remoteRes) => {
+    const proxyReq = http.get(parsed, { timeout: 1500 }, (remoteRes) => {
       if (finished || res.headersSent) return;
       finished = true;
       if (remoteRes.statusCode === 200) {
-        res.set('Content-Type', remoteRes.headers['content-type'] || 'image/x-icon');
+        // Never relay a page or script under AppMap's own address
+        const type = String(remoteRes.headers['content-type'] || '');
+        res.set('Content-Type', type.startsWith('image/') ? type : 'image/x-icon');
+        res.set('Content-Security-Policy', ICON_CSP);
         res.set('Cache-Control', 'public, max-age=300');
         remoteRes.pipe(res);
       } else {
@@ -506,5 +566,6 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log(`\n========================================================`);
   console.log(`  🚀 AppMap Localhost Hub running on http://localhost:${PORT}`);
   console.log(`  📡 Platform: ${platform.PLATFORM} • dashboard ready on port ${PORT}`);
+  console.log(`  🔑 Passcode for other devices: ${access.passcode}`);
   console.log(`========================================================\n`);
 });

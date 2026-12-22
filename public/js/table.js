@@ -115,6 +115,8 @@ class TableRenderer {
         }
       } else if (app.isRawTcp) {
         statusBadge = `<span class="status-badge raw-tcp">TCP</span>`;
+      } else if (app.isOnline) {
+        statusBadge = `<span class="status-badge online-warn" title="${this.escapeHtml(app.statusText)}">Slow</span>`;
       }
 
       // Scope Binding Badge
@@ -132,7 +134,7 @@ class TableRenderer {
       let iconHtml = '';
       if (app.customIcon) {
         if (app.customIcon.startsWith('http') || app.customIcon.startsWith('/') || app.customIcon.startsWith('data:')) {
-          iconHtml = `<img src="${app.customIcon}" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:6px;" alt="">`;
+          iconHtml = `<img src="${this.escapeHtml(app.customIcon)}" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:6px;" alt="">`;
         } else {
           iconHtml = `<span style="margin-right:6px; font-size:1.1rem; vertical-align:middle;">${this.escapeHtml(app.customIcon)}</span>`;
         }
@@ -140,7 +142,7 @@ class TableRenderer {
         const src = (app.favicon.startsWith('data:') || app.favicon.startsWith('/api/app-icon/')) 
           ? app.favicon 
           : `/api/favicon-proxy?url=${encodeURIComponent(app.favicon)}`;
-        iconHtml = `<img src="${src}" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:6px;" onerror="this.style.display='none';" alt="">`;
+        iconHtml = `<img src="${this.escapeHtml(src)}" style="width:16px; height:16px; object-fit:contain; vertical-align:middle; margin-right:6px;" onerror="this.style.display='none';" alt="">`;
       }
 
       const portShiftHtml = (app.hasPortChanged && app.previousPort) 
@@ -182,14 +184,14 @@ class TableRenderer {
           <td>
             ${app.git ? `<span class="meta-chip git-chip" style="font-size:0.7rem;"> ${this.escapeHtml(app.git.branch)}</span>` : '-'}
           </td>
-          <td><span class="meta-chip" style="font-size:0.7rem;">${app.category.toUpperCase()}</span></td>
-          <td class="td-actions">
-            <a href="${targetUrl}" target="_blank" class="btn-open-app" title="Launch ${this.escapeHtml(targetUrl)}" style="padding:0.25rem 0.5rem; font-size:0.75rem;">Open ↗</a>
-            <button class="btn-card-action" style="padding:0.25rem 0.5rem;" data-table-edit="${app.port}" title="Edit metadata">✏️</button>
+          <td><span class="meta-chip" style="font-size:0.7rem;">${this.escapeHtml(String(app.category || '').toUpperCase())}</span></td>
+          <td class="td-actions"><div class="td-actions-row">
+            <a href="${this.escapeHtml(targetUrl)}" target="_blank" class="btn-open-app" title="Launch ${this.escapeHtml(targetUrl)}" style="padding:0.25rem 0.5rem; font-size:0.75rem;">Open ↗</a>
+            <button class="btn-card-action" style="padding:0.25rem 0.5rem;" data-table-edit="${this.escapeHtml(app.id)}" title="Edit metadata">✏️</button>
             ${!isSelf && app.pid ? `
               <button class="btn-card-action btn-kill" style="padding:0.25rem 0.5rem;" data-table-kill="${app.pid}" data-table-port="${app.port}" data-table-name="${this.escapeHtml(app.title)}" data-table-cwd="${this.escapeHtml(app.cwd || '')}" title="Kill Process">💀</button>
             ` : ''}
-          </td>
+          </div></td>
         </tr>
       `;
     }).join('');
@@ -208,8 +210,7 @@ class TableRenderer {
 
     this.tbody.querySelectorAll('[data-table-edit]').forEach(el => {
       el.addEventListener('click', (e) => {
-        const port = el.getAttribute('data-table-edit');
-        const app = window.appState.getAppByPort(port);
+        const app = window.appState.getAppById(el.getAttribute('data-table-edit'));
         if (app && window.modal) {
           window.modal.openEditModal(app);
         }

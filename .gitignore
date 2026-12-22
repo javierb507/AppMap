@@ -3,6 +3,7 @@ npm-debug.log*
 
 # Personal local data (nicknames, notes, credentials, favorites)
 app-map-data.json
+app-map-data.backup.json
 
 .DS_Store
 Thumbs.db

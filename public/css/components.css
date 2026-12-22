@@ -4,7 +4,7 @@
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));
   gap: 1.25rem;
   width: 100%;
 }
@@ -426,10 +426,25 @@
   white-space: nowrap;
 }
 
-.matrix-table .td-actions {
+/* Actions stay visible while the wide table scrolls sideways */
+.matrix-table .td-actions,
+.matrix-table th:last-child {
+  position: sticky;
+  right: 0;
+  background: var(--bg-surface-elevated);
+}
+
+.td-actions-row {
   display: flex;
   align-items: center;
   gap: 0.45rem;
+  white-space: nowrap;
+}
+
+.matrix-table .status-badge,
+.matrix-table .binding-badge,
+.matrix-table .td-port {
+  white-space: nowrap;
 }
 
 /* ==========================================================================
@@ -1043,6 +1058,27 @@ textarea.form-control {
   border-color: var(--neon-cyan);
 }
 
+.host-passcode-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.host-passcode-row.hidden { display: none; }
+
+.host-passcode-row strong {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  letter-spacing: 0.08em;
+  color: var(--text-main);
+  user-select: all;
+}
+
 /* ==========================================================================
    NETWORK BINDING BADGES & WARNINGS
    ========================================================================== */
@@ -1176,3 +1212,19 @@ body.is-light .binding-badge.badge-local {
 }
 
 
+
+/* Phones */
+@media (max-width: 640px) {
+  .app-header { gap: 1rem; }
+  .header-left,
+  .header-metrics,
+  .header-actions,
+  .card-header { flex-wrap: wrap; }
+  .card-header { gap: 0.5rem; }
+  .host-menu-panel,
+  .watch-panel { position: fixed; top: 1rem; left: 1rem; right: 1rem; width: auto; min-width: 0; }
+  .status-badge,
+  .binding-badge,
+  .brand-badge { white-space: nowrap; }
+  .view-btn { padding-inline: 0.6rem; }
+}

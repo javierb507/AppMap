@@ -60,7 +60,7 @@ class ProcessNavigator {
       const row = e.target.closest('.nav-row');
       if (!row) return;
       const port = Number(row.dataset.port);
-      const app = window.appState?.getAppByPort(port);
+      const app = window.appState?.getAppById(row.dataset.id);
       if (!app) return;
 
       const action = e.target.closest('[data-nav-action]')?.getAttribute('data-nav-action');
@@ -170,7 +170,7 @@ class ProcessNavigator {
     const hasM = Telemetry.hasMetrics(app);
     const tier = hasM ? Telemetry.loadTier(app) : 'none';
     const proc = app.isManual ? 'Manual entry' : `${e(app.processName || 'process')}${app.pid ? ` • PID ${app.pid}` : ''}`;
-    const statusDot = app.isHttp ? (app.status === 200 ? 'ok' : 'warn') : (app.isRawTcp ? 'tcp' : 'off');
+    const statusDot = app.isHttp ? (app.status === 200 ? 'ok' : 'warn') : (app.isRawTcp ? 'tcp' : (app.isOnline ? 'warn' : 'off'));
     const watched = Boolean(window.watchdog?.isWatched(app));
 
     const metrics = hasM ? `
@@ -184,7 +184,7 @@ class ProcessNavigator {
       </div>` : `<div class="nav-metrics nav-metrics-empty">${app.isManual ? 'No process metrics (manual)' : 'Metrics unavailable'}</div>`;
 
     return `
-      <div class="nav-row ${app.isSelf ? 'is-hub' : ''}" data-port="${app.port}" data-load-tier="${tier}" title="${e(app.title)} — ${e(app.command || '')}">
+      <div class="nav-row ${app.isSelf ? 'is-hub' : ''}" data-port="${app.port}" data-id="${e(app.id)}" data-load-tier="${tier}" title="${e(app.title)} — ${e(app.command || '')}">
         <div class="nav-row-head">
           <div class="nav-icon">${this.iconHtml(app)}</div>
           <div class="nav-ident">

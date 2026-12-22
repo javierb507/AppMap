@@ -60,6 +60,8 @@ class AppState {
       window.appPlatform = { platform: 'unknown', fileManager: 'file manager' };
     }
 
+    this.showPasscode();
+
     // Initialize Host Switcher dropdown
     this.initHostSelector();
 
@@ -71,6 +73,17 @@ class AppState {
 
     // Start fallback poll loop
     this.startPolling();
+  }
+
+  /** The server only answers this on the computer AppMap runs on. */
+  async showPasscode() {
+    try {
+      const res = await fetch('/api/access');
+      if (!res.ok) return;
+      const { passcode } = await res.json();
+      document.getElementById('hostPasscode').textContent = passcode;
+      document.getElementById('hostPasscodeRow').classList.remove('hidden');
+    } catch (_) { /* the row stays hidden */ }
   }
 
   initHostSelector() {
@@ -244,6 +257,7 @@ class AppState {
   async fetchApps() {
     try {
       const res = await fetch('/api/apps');
+      if (res.status === 401) return window.location.reload(); // passcode changed
       const data = await res.json();
       if (data.success && data.apps) {
         if (data.primaryLanIp) this.primaryLanIp = data.primaryLanIp;
@@ -319,6 +333,11 @@ class AppState {
   getAppByPort(port) {
     const p = Number(port);
     return this.apps.find(a => a.port === p) || null;
+  }
+
+  /** A custom app can share its port with a detected one, so views look up by id. */
+  getAppById(id) {
+    return this.apps.find(a => a.id === id) || null;
   }
 
   getAppByFingerprint(fingerprint) {
