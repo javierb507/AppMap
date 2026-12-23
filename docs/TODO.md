@@ -13,6 +13,7 @@ Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md)
 - [x] **Six skins + motion smoothing** — tokenized radar canvas · `v1.2.0`
 - [x] **Service Watchdog alarms** — fingerprint matching, grace window, banner, notification, chime · `v1.3.0`
 - [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free
+- [x] **Terminal command** — `appmap list`, `kill` and `open` (Raycast / Alfred extension not started)
 
 ---
 

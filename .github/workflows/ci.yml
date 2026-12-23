@@ -25,3 +25,5 @@ jobs:
           node server.js &
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:10000/api/health && break; sleep 1; done
           curl -sf http://127.0.0.1:10000/api/apps | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log('apps:',j.count);if(!j.apps.some(a=>a.port===10000))process.exit(1)})"
+          npm link
+          appmap list

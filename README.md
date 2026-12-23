@@ -155,6 +155,9 @@ Ever had a development session that looked like this?
   - Check any port from the 🚧 menu, e.g. after `EADDRINUSE` stopped a server from starting.
   - AppMap will not stop itself, Docker and similar container tools, or macOS AirPlay (port 5000), and explains what to do instead.
 
+- ⌨️ **Terminal Command**:
+  - `appmap list`, `appmap kill <port>` and `appmap open <port>` do the everyday jobs without leaving the terminal. See [Terminal command](#terminal-command).
+
 - 🛡️ **Safe Process Termination**:
   - Kill hung or runaway dev servers directly from the UI with modal confirmation.
   - Choice between graceful `SIGTERM` and immediate force kill `SIGKILL` (`taskkill /T` and `taskkill /T /F` on Windows).
@@ -175,6 +178,22 @@ Open your browser at:
 👉 **[http://localhost:10000](http://localhost:10000)**
 
 Use another port with `PORT=12000 npm start` (macOS/Linux) or `$env:PORT=12000; npm start` (PowerShell).
+
+### Terminal command
+
+Run `npm link` once in the AppMap folder to get the `appmap` command everywhere. AppMap itself must be running.
+
+```bash
+appmap list          # running apps, ports, CPU, RAM and folders
+appmap kill 3000     # stop what is using port 3000 and check that it stays free
+appmap open 3000     # open the app in your browser
+```
+
+- `list` shows the same apps as the dashboard. Add `--all` for system and desktop services, or `--json` for scripts and launchers.
+- `kill` says what it found and asks before stopping it, except for a leftover server whose terminal has closed. It refuses the same things as the dashboard. `--yes` skips the question, and `--force` ends a process that ignores a normal stop.
+- If AppMap runs on another port, set `APPMAP_PORT`, e.g. `APPMAP_PORT=12000 appmap list`.
+- Exit codes: `0` done, `1` not done, `2` wrong usage.
+- To remove the command, run `npm rm --global app-map`.
 
 ### Opening AppMap from another device
 
@@ -224,6 +243,8 @@ All OS-specific logic lives in [`lib/platform.js`](lib/platform.js). Each step d
 App-map/
 ├── package.json          # Project metadata and start scripts (v1.1.0)
 ├── server.js             # Express 5 server listening on port 10000 & SSE stream
+├── bin/
+│   └── appmap.js         # The `appmap` terminal command
 ├── app-map-data.json     # Local store (git-ignored): tags, nicknames, notes, favorites
 ├── docs/
 │   └── images/           # High-resolution screenshots for GitHub & Gitea
@@ -235,6 +256,7 @@ App-map/
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
 │   ├── conflicts.js      # Leftover servers and which app lost its port to which process
 │   ├── reclaim.js        # Looks up what holds a port and frees it
+│   ├── cli.js            # What `appmap list`, `kill` and `open` do
 │   ├── identity.js       # Which stored app each port belongs to
 │   ├── access.js         # Passcode for other devices, cross-site request checks
 │   ├── login.html        # Passcode page shown to other devices
@@ -245,6 +267,7 @@ App-map/
 │   ├── watchdog.test.js  # Watch matching, grace window and transition logic
 │   ├── conflicts.test.js # Leftover and conflict rules per platform
 │   ├── reclaim.test.js   # Freeing real ports on a running server
+│   ├── cli.test.js       # Terminal command: output, questions and a real server
 │   ├── access.test.js    # Local/remote detection, passcode lockout
 │   ├── identity.test.js  # Port shifts, notes and favorites, v1.3 data upgrade
 │   ├── prober.test.js    # IPv6, slow and stopped services
