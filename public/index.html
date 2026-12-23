@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="/css/telemetry.css">
   <link rel="stylesheet" href="/css/watchdog.css">
   <link rel="stylesheet" href="/css/ports.css">
+  <link rel="stylesheet" href="/css/phone.css">
   <link rel="stylesheet" href="/css/skins.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 fill=%22%23080b11%22 stroke=%22%2300f2fe%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2216%22 fill=%22%2300f2fe%22/><path d=%22M50 6 L50 94 M6 50 L94 50%22 stroke=%22%2300f2fe%22 stroke-width=%224%22 stroke-opacity=%220.4%22/></svg>">
 </head>
@@ -628,6 +629,23 @@
     </div>
   </dialog>
 
+  <!-- Open on Phone Modal -->
+  <dialog id="phoneModal" class="modal-dialog phone-modal" aria-labelledby="phoneModalTitle">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div class="modal-title-group"><h2 id="phoneModalTitle"></h2></div>
+        <button class="btn-close-modal" id="closePhoneModalBtn" title="Close">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="phoneModalBody" class="modal-body-stack"></div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="phoneDoneBtn">Close</button>
+          <button type="button" class="btn btn-primary" id="phoneCopyBtn">Copy URL</button>
+        </div>
+      </div>
+    </div>
+  </dialog>
+
   <!-- Toast Notification Container -->
   <div id="toastContainer" class="toast-container"></div>
 
@@ -635,6 +653,8 @@
   <script src="/js/telemetry.js"></script>
   <script src="/js/watchdog.js"></script>
   <script src="/js/ports.js"></script>
+  <script src="/js/qr.js"></script>
+  <script src="/js/phone.js"></script>
   <script src="/js/radar.js"></script>
   <script src="/js/navigator.js"></script>
   <script src="/js/cards.js"></script>

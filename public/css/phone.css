@@ -1,0 +1,20 @@
+/* ==========================================================================
+   APPMAP: OPEN ON PHONE
+   ========================================================================== */
+
+.phone-modal { max-width: 420px; }
+
+/* White in every skin: scanners need dark modules on a light background */
+.phone-qr {
+  align-self: center;
+  width: min(260px, 100%);
+  overflow: hidden;
+  background: #fff;
+  border-radius: var(--radius-md);
+}
+
+.phone-qr svg { display: block; width: 100%; height: auto; }
+
+.phone-url { text-align: center; user-select: all; }
+
+.btn-phone-compact { padding: 0.25rem 0.5rem; }

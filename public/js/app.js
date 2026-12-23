@@ -28,6 +28,7 @@ class AppState {
     window.navigatorPanel = new ProcessNavigator('navList');
     window.watchdog = new WatchdogPanel();
     window.ports = new PortResolver();
+    window.phone = new PhoneDialog();
     window.cards = new CardsRenderer('appsCardsContainer');
     window.table = new TableRenderer('matrixTableBody');
 
@@ -325,6 +326,7 @@ class AppState {
 
     this.apps = apps || [];
     window.ports?.setApps(this.apps);
+    window.phone?.refresh();
     this.updateStats();
     if (timestamp) {
       window.ui?.updateLastScannedTime(timestamp);
