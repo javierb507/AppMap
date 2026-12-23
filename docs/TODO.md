@@ -2,7 +2,7 @@
 
 Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md).
 
-*Last updated: 2026-11-28 · current release: v1.3.0*
+*Last updated: 2026-12-23 · current release: v1.4.0*
 
 ---
 
@@ -12,10 +12,10 @@ Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md)
 - [x] **Docked App & Process Navigator** — sortable, hover-paused, radar-synced · `v1.1.0`
 - [x] **Six skins + motion smoothing** — tokenized radar canvas · `v1.2.0`
 - [x] **Service Watchdog alarms** — fingerprint matching, grace window, banner, notification, chime · `v1.3.0`
-- [x] **Linux CPU sampling** — measured between scans instead of averaged over the process lifetime
-- [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free
-- [x] **Terminal command** — `appmap list`, `kill` and `open` (Raycast / Alfred extension not started)
-- [x] **Open on Your Phone** — QR code with the app's network address
+- [x] **Linux CPU sampling** — measured between scans instead of averaged over the process lifetime · `v1.4.0`
+- [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free · `v1.4.0`
+- [x] **Terminal command** — `appmap list`, `kill` and `open` (Raycast / Alfred extension not started) · `v1.4.0`
+- [x] **Open on Your Phone** — QR code with the app's network address · `v1.4.0`
 
 ---
 
