@@ -676,6 +676,22 @@ html, body {
   pointer-events: none;
 }
 
+/* Hangs below the box so that the bar does not jump while typing */
+.hidden-matches {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: 20;
+  padding: 0.25rem 0.7rem;
+  font-family: inherit;
+  font-size: 0.75rem;
+  color: var(--text-main);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--neon-cyan);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
 /* Category Filter Tabs */
 .category-tabs {
   display: flex;

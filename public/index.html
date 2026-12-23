@@ -166,9 +166,10 @@
             </div>
             <div class="watch-list" id="portsList"></div>
             <form class="watch-add" id="portCheckForm">
-              <input type="number" id="portCheckInput" min="1" max="65535" required placeholder="What is using port…" aria-label="Port to check" class="form-control">
+              <input type="text" id="portCheckInput" required placeholder="Port or app name…" aria-label="Port or app name to check" autocomplete="off" spellcheck="false" class="form-control">
               <button type="submit" class="btn btn-secondary">Check</button>
             </form>
+            <div class="watch-list hidden" id="portMatches" role="status"></div>
           </div>
         </div>
         <div class="watch-picker" id="watchPickerWrap">
@@ -222,6 +223,7 @@
         <input type="text" id="searchInput" placeholder="Search app name, port, framework, path, PID... (Press '/' to focus)" autocomplete="off" spellcheck="false">
         <button id="clearSearchBtn" class="clear-search hidden" title="Clear search">&times;</button>
         <kbd class="kbd-shortcut">/</kbd>
+        <button id="hiddenMatchesBtn" class="hidden-matches hidden"></button>
       </div>
 
       <!-- Category Tabs Filter -->
@@ -652,6 +654,7 @@
   <!-- Scripts -->
   <script src="/js/telemetry.js"></script>
   <script src="/js/watchdog.js"></script>
+  <script src="/js/names.js"></script>
   <script src="/js/ports.js"></script>
   <script src="/js/qr.js"></script>
   <script src="/js/phone.js"></script>

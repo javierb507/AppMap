@@ -55,11 +55,12 @@ test('wrong usage exits with 2 and says what to do', async () => {
   for (const [argv, message] of [
     [['stop'], /no "stop" command/],
     [['constructor'], /no "constructor" command/],
-    [['kill'], /Give one port/],
+    [['kill'], /Give one port or name/],
     [['kill', '3000', '3001'], /Give one port/],
     [['kill', '0'], /not a port/],
-    [['open', 'shop'], /not a port/],
-    [['list', '3000'], /takes no port/],
+    [['open', '70000'], /not a port/],
+    [['open', ' '], /Give one port or name/],
+    [['list', '3000'], /takes no port or name/],
     [['list', '--yes'], /--yes does not work/],
     [['list', '--nope'], /--nope/]
   ]) {
@@ -71,7 +72,7 @@ test('wrong usage exits with 2 and says what to do', async () => {
 });
 
 test('help and version work without AppMap running', async () => {
-  assert.match((await runCli(['--help'])).out, /appmap kill <port>/);
+  assert.match((await runCli(['--help'])).out, /appmap kill <app>/);
   assert.strictEqual((await runCli(['kill', '-h'])).code, 0);
   assert.strictEqual((await runCli(['--version'])).out, require('../package.json').version);
   assert.strictEqual((await runCli([])).code, 2);
@@ -141,6 +142,86 @@ test('open uses the address saved for the app', async (t) => {
   const missing = await runCli(['open', '3999'], { port });
   assert.strictEqual(missing.code, 1);
   assert.match(missing.err, /Nothing is running on port 3999/);
+});
+
+test('open finds an app by name', async (t) => {
+  const apps = [
+    { ...APP, title: 'Recipe Box' },
+    { ...APP, port: 4000, title: 'Recipe Box Admin', customUrl: 'http://localhost:4000' },
+    { ...APP, port: 0, title: 'Demo Tunnel', customUrl: 'https://demo.example', isManual: true, isLoopbackOnly: false }
+  ];
+  const { port, calls } = await fakeAppMap(t, {
+    'GET /api/apps': { success: true, apps },
+    'POST /api/actions/open-url': { success: true }
+  });
+  const opened = async (...words) => {
+    calls.length = 0;
+    const result = await runCli(['open', ...words], { port });
+    return { ...result, url: calls.find(c => c.body)?.body.url };
+  };
+  assert.strictEqual((await opened('recipe', 'box')).url, 'http://localhost:3000');
+  assert.strictEqual((await opened('admin')).url, 'http://localhost:4000');
+  assert.strictEqual((await opened('demo tunnel')).url, 'https://demo.example');
+
+  const several = await opened('recipe');
+  assert.deepStrictEqual([several.code, several.url], [1, undefined]);
+  assert.match(several.err, /matches 2 apps[^]*3000[^]*4000[^]*appmap open 3000/);
+
+  const none = await opened('blog');
+  assert.deepStrictEqual([none.code, none.url], [1, undefined]);
+  assert.match(none.err, /called "blog"/);
+});
+
+test('kill by name never stops an app that was not clearly meant', async (t) => {
+  let apps;
+  let holders;
+  const { port, calls } = await fakeAppMap(t, {
+    'GET /api/apps': () => ({ success: true, apps }),
+    'GET /api/ports/3000': () => ({ success: true, isFree: false, holders }),
+    'POST /api/ports/3000/free': { success: true }
+  });
+  const leftover = { ...HOLDER, title: 'Recipe Box', cwd: APP.cwd, isLeftover: true };
+  const killNamed = async (name, { flags = [], found = [{ ...APP, title: 'Recipe Box' }], held = [leftover], ...io } = {}) => {
+    apps = found;
+    holders = held;
+    calls.length = 0;
+    const result = await runCli(['kill', name, ...flags], { port, ...io });
+    return { ...result, stopped: calls.filter(c => c.route.startsWith('POST')).flatMap(c => c.body.pids) };
+  };
+  const outcome = ({ code, stopped, questions }) => [code, stopped, questions.length];
+
+  await t.test('the full name works like the port', async () => {
+    assert.deepStrictEqual(outcome(await killNamed('recipe box', { answers: [] })), [0, [4242], 0]);
+    const inUse = [{ ...leftover, isLeftover: false }];
+    assert.deepStrictEqual(outcome(await killNamed('recipe box', { held: inUse, answers: [false] })), [1, [], 1]);
+    assert.deepStrictEqual(outcome(await killNamed('recipe box', { held: inUse, flags: ['--yes'] })), [0, [4242], 0]);
+  });
+
+  await t.test('part of a name asks, even for a leftover', async () => {
+    assert.deepStrictEqual(outcome(await killNamed('recipe', { answers: [true] })), [0, [4242], 1]);
+    assert.deepStrictEqual(outcome(await killNamed('recipe', { answers: [false] })), [1, [], 1]);
+    const scripted = await killNamed('recipe', { flags: ['--yes'], answers: [true] });
+    assert.deepStrictEqual(outcome(scripted), [1, [], 0]);
+    assert.match(scripted.err, /appmap kill 3000 --yes/);
+    assert.deepStrictEqual(outcome(await killNamed('recipe')), [1, [], 0]);
+  });
+
+  await t.test('a shared name stops nothing', async () => {
+    const found = [{ ...APP, title: 'Recipe Box' }, { ...APP, port: 3001, title: 'Recipe Box' }];
+    const result = await killNamed('recipe box', { found, flags: ['--yes'] });
+    assert.deepStrictEqual(outcome(result), [1, [], 0]);
+    assert.match(result.err, /matches 2 apps/);
+  });
+
+  await t.test('another program on the port is not stopped along with it', async () => {
+    const stranger = { ...leftover, pid: 7, cwd: '/work/blog' };
+    assert.deepStrictEqual(outcome(await killNamed('recipe box', { held: [leftover, stranger], flags: ['--yes'] })), [1, [], 0]);
+    const replaced = await killNamed('recipe box', { held: [stranger], flags: ['--yes'] });
+    assert.deepStrictEqual(outcome(replaced), [1, [], 0]);
+    assert.match(replaced.err, /no longer uses port 3000/);
+    const worker = { ...leftover, pid: 4243 };
+    assert.deepStrictEqual(outcome(await killNamed('recipe box', { held: [leftover, worker], flags: ['--yes'] })), [0, [4242, 4243], 0]);
+  });
 });
 
 test('kill asks first unless it is safe or told not to', async (t) => {
@@ -217,10 +298,10 @@ test('the installed command lists and stops a real server', async (t) => {
   assert.strictEqual(app?.pid, server.pid);
   assert.match((await appmap('list')).stdout, new RegExp(`${port}.*cli-shop`));
 
-  assert.strictEqual((await appmap('kill', String(port))).code, 1);
+  assert.strictEqual((await appmap('kill', 'cli-shop')).code, 1);
   await request(port); // nobody confirmed, so it still runs
 
-  const killed = await appmap('kill', String(port), '--yes');
+  const killed = await appmap('kill', 'cli-shop', '--yes');
   assert.strictEqual(killed.code, 0, killed.stderr);
   assert.match(killed.stdout, new RegExp(`Port ${port} is free`));
   await assert.rejects(request(port));
