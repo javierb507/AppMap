@@ -12,6 +12,7 @@ Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md)
 - [x] **Docked App & Process Navigator** — sortable, hover-paused, radar-synced · `v1.1.0`
 - [x] **Six skins + motion smoothing** — tokenized radar canvas · `v1.2.0`
 - [x] **Service Watchdog alarms** — fingerprint matching, grace window, banner, notification, chime · `v1.3.0`
+- [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free
 
 ---
 
@@ -72,15 +73,7 @@ A crash-looping dev server looks healthy in a point-in-time scan — it is up ev
 
 ## Situational — pick by whether you actually hit the problem
 
-### 5. Port Conflict Detective — *small*
-
-- [ ] Conflict card when searching a busy port: owning process, cwd, Git branch, uptime
-- [ ] *Free this port* button reusing the existing kill flow
-- [ ] Flag duplicates, e.g. two checkouts of one project both wanting `:3000`
-
-Mostly presentation over data AppMap already collects. Skip unless `EADDRINUSE` is a weekly annoyance.
-
-### 6. Health Endpoint Probes — *small*
+### 5. Health Endpoint Probes — *small*
 
 - [ ] Per-app health path (`/healthz` instead of `/`), with expected status and optional body substring
 - [ ] Status history that can express *degraded but listening*, which the current binary up/down cannot

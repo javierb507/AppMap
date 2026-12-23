@@ -31,6 +31,7 @@ Ever had a development session that looked like this?
 - 📁 **Repository & Git Context**: Automatically tracks which physical folder on disk (`cwd`) and Git branch (`main`, `feature/auth`) spawned each server.
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
+- 🚧 **Port Conflict Resolver**: See which process pushed your app from `3000` to `3001`, spot servers left behind by closed terminals, and free the port in one click.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
@@ -146,6 +147,14 @@ Ever had a development session that looked like this?
   - Auto-detected from the page (`<link rel="icon">`, data URIs) or from the project folder (`public/favicon.svg`, `logo.png`, …).
   - Override with any emoji or image URL from the Edit dialog.
 
+- 🚧 **Port Conflict Resolver**:
+  - A banner names the app that had to move, the port it wanted, and the process that holds it. Conflicts are found from port shifts, a second copy of the same server, and a `--port` the app did not get.
+  - **Leftover servers** are dev servers still running after the terminal or editor that started them closed. One click stops them, together with the `npm run dev` or watcher around them. Services run by launchd or systemd are not counted.
+  - Anything that is not a leftover is shown first and asks for confirmation. Force stop is offered only if a normal stop is ignored.
+  - After freeing a port, AppMap checks that it stays free and shows the command to restart your app there. It never starts anything itself.
+  - Check any port from the 🚧 menu, e.g. after `EADDRINUSE` stopped a server from starting.
+  - AppMap will not stop itself, Docker and similar container tools, or macOS AirPlay (port 5000), and explains what to do instead.
+
 - 🛡️ **Safe Process Termination**:
   - Kill hung or runaway dev servers directly from the UI with modal confirmation.
   - Choice between graceful `SIGTERM` and immediate force kill `SIGKILL` (`taskkill /T` and `taskkill /T /F` on Windows).
@@ -224,6 +233,8 @@ App-map/
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
 │   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
+│   ├── conflicts.js      # Leftover servers and which app lost its port to which process
+│   ├── reclaim.js        # Looks up what holds a port and frees it
 │   ├── identity.js       # Which stored app each port belongs to
 │   ├── access.js         # Passcode for other devices, cross-site request checks
 │   ├── login.html        # Passcode page shown to other devices
@@ -232,6 +243,8 @@ App-map/
 │   ├── platform.test.js  # Automated cross-platform test suite
 │   ├── telemetry.test.js # Process/host telemetry parsers and aggregation
 │   ├── watchdog.test.js  # Watch matching, grace window and transition logic
+│   ├── conflicts.test.js # Leftover and conflict rules per platform
+│   ├── reclaim.test.js   # Freeing real ports on a running server
 │   ├── access.test.js    # Local/remote detection, passcode lockout
 │   ├── identity.test.js  # Port shifts, notes and favorites, v1.3 data upgrade
 │   ├── prober.test.js    # IPv6, slow and stopped services
@@ -244,11 +257,13 @@ App-map/
     │   ├── components.css# Cards grid, matrix table, dialog modals, toasts
     │   ├── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
     │   ├── watchdog.css  # Alarm banner, bell picker, watch list
+    │   ├── ports.css     # Conflict banner, leftover badge, port dialog
     │   └── skins.css     # Six skin palettes, skin picker, motion smoothing
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
         ├── telemetry.js  # Shared heat tiers, formatters, bars, sparklines, in-place patching
         ├── watchdog.js   # Watch arming, alarm banner, notifications and chime
+        ├── ports.js      # Port conflict banner, port check and free dialogs
         ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
         ├── cards.js      # Developer cards grid renderer with port-shift badges

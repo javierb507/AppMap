@@ -25,7 +25,7 @@ class CardsRenderer {
     if (empty) empty.classList.add('hidden');
 
     // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
-    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
+    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
       + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
     if (signature === this.renderedSignature) {
       Telemetry.patch(this.container, apps);
@@ -91,6 +91,10 @@ class CardsRenderer {
       <span class="port-shift-badge" title="${this.escapeHtml(app.portChangedText || '')}">
         <span>🔄 :${app.previousPort} → :${app.port}</span>
       </span>
+    ` : '';
+
+    const leftoverHtml = app.isLeftover ? `
+      <button class="leftover-badge" data-free-port="${app.port}" title="The terminal or editor that started this has closed. Click to stop it and free port ${app.port}.">Leftover: free ${app.port}</button>
     ` : '';
 
     // Network Scope Binding Badge (LAN vs Local)
@@ -163,6 +167,7 @@ class CardsRenderer {
             ${bindingBadgeHtml}
             ${isSelf ? '<span class="brand-badge">📍 Hub</span>' : ''}
             ${portShiftHtml}
+            ${leftoverHtml}
           </div>
 
           <div class="card-header-right">

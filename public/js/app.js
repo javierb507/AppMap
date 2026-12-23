@@ -27,6 +27,7 @@ class AppState {
     window.radar = new RadarGalaxy('radarCanvas', 'radarTooltip');
     window.navigatorPanel = new ProcessNavigator('navList');
     window.watchdog = new WatchdogPanel();
+    window.ports = new PortResolver();
     window.cards = new CardsRenderer('appsCardsContainer');
     window.table = new TableRenderer('matrixTableBody');
 
@@ -323,6 +324,7 @@ class AppState {
     this.knownPorts = currentPorts;
 
     this.apps = apps || [];
+    window.ports?.setApps(this.apps);
     this.updateStats();
     if (timestamp) {
       window.ui?.updateLastScannedTime(timestamp);

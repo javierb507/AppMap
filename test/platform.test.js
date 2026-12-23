@@ -51,6 +51,14 @@ test('isSystemPath flags root and home but not project folders', () => {
   assert.strictEqual(platform.isSystemPath(null), true);
 });
 
+test('isTempPath recognises macOS temporary folders only', () => {
+  assert.strictEqual(platform.isTempPath('/private/tmp/agent/scratchpad'), true);
+  assert.strictEqual(platform.isTempPath('/private/var/folders/ab/T/demo'), true);
+  assert.strictEqual(platform.isTempPath('/private/tmp'), false);
+  assert.strictEqual(platform.isTempPath('/private/etc/app'), false);
+  assert.strictEqual(platform.isTempPath(null), false);
+});
+
 test('isPrivateIpv4 correctly identifies RFC1918 private subnets', () => {
   const { isPrivateIpv4 } = platform._internal;
   assert.strictEqual(isPrivateIpv4('192.168.1.186'), true);
