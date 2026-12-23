@@ -797,6 +797,7 @@ class RadarGalaxy {
         <button class="tooltip-btn tooltip-btn-secondary ${app.isFavorite ? 'active' : ''}" onclick="window.appState.toggleFavorite(${app.port}, window.appState.getAppByPort(${app.port})?.fingerprint); event.stopPropagation();" title="${app.isFavorite ? 'Remove from favorites' : 'Add to favorites'}">
           ${app.isFavorite ? '★ Starred' : '☆ Star'}
         </button>
+        ${PhoneDialog.buttonHtml(app, 'tooltip-btn tooltip-btn-secondary', ' Phone')}
       </div>
     `;
 

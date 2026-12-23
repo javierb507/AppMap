@@ -14,6 +14,7 @@ Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md)
 - [x] **Service Watchdog alarms** — fingerprint matching, grace window, banner, notification, chime · `v1.3.0`
 - [x] **Linux CPU sampling** — measured between scans instead of averaged over the process lifetime
 - [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free
+- [x] **Open on Your Phone** — QR code with the app's network address
 
 ---
 

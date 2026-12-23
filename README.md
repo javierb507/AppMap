@@ -32,6 +32,7 @@ Ever had a development session that looked like this?
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
 - 🚧 **Port Conflict Resolver**: See which process pushed your app from `3000` to `3001`, spot servers left behind by closed terminals, and free the port in one click.
+- 📱 **Open on Your Phone**: Scan a QR code to open any app on a real phone, with no IP address to look up or type.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
@@ -154,6 +155,12 @@ Ever had a development session that looked like this?
   - After freeing a port, AppMap checks that it stays free and shows the command to restart your app there. It never starts anything itself.
   - Check any port from the 🚧 menu, e.g. after `EADDRINUSE` stopped a server from starting.
   - AppMap will not stop itself, Docker and similar container tools, or macOS AirPlay (port 5000), and explains what to do instead.
+
+- 📱 **Open on Your Phone**:
+  - The phone button on cards, table rows and the radar card shows a QR code with the app's address on your network, and copies that address.
+  - If the computer has several addresses (Wi-Fi, cable, VPN), pick which one to use. A custom host from the **Host** menu comes first, and a custom URL such as an ngrok tunnel is used as saved.
+  - If an app only accepts connections from this computer, AppMap says so and shows how to start it for your network. The code appears once it has restarted.
+  - Codes are drawn in your browser. No address is sent to an outside service.
 
 - 🛡️ **Safe Process Termination**:
   - Kill hung or runaway dev servers directly from the UI with modal confirmation.
