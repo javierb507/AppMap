@@ -6,7 +6,7 @@
 [![Release v1.3.0](https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.3.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
-[![License](https://img.shields.io/badge/license-ISC-64748b?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-64748b?style=flat-square)](LICENSE)
 
 ---
 
@@ -32,6 +32,7 @@ Ever had a development session that looked like this?
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
 - 🚧 **Port Conflict Resolver**: See which process pushed your app from `3000` to `3001`, spot servers left behind by closed terminals, and free the port in one click.
+- 📱 **Open on Your Phone**: Scan a QR code to open any app on a real phone, with no IP address to look up or type.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
@@ -95,7 +96,7 @@ Ever had a development session that looked like this?
 
 - 🔥 **Live Process Resource Telemetry**:
   - Per-process **CPU %**, **RAM (RSS)** in MB/GB, **share of host RAM**, and **process uptime** for every listening port.
-  - Collected cross-platform in a single batched pass (`ps` on macOS/Linux, one `Get-CimInstance Win32_Process` call on Windows) — no extra subprocess per port, per scan.
+  - Collected cross-platform in a single batched pass (`ps` on macOS/Linux, plus `/proc` for CPU on Linux, one `Get-CimInstance Win32_Process` call on Windows) — no extra subprocess per port, per scan.
   - Rolling **15-sample history** per PID, rendered as inline SVG sparklines in the cards, table, radar tooltip and inspector.
   - **Host summary bar**: RAM in use vs. total, 1-minute load average against core count, plus CPU and RAM totals across all tracked processes (deduplicated when one PID listens on several ports).
   - Telemetry is **in-memory only** — nothing volatile is ever written to `app-map-data.json`.
@@ -157,6 +158,12 @@ Ever had a development session that looked like this?
 
 - ⌨️ **Terminal Command**:
   - `appmap list`, `appmap kill <port>` and `appmap open <port>` do the everyday jobs without leaving the terminal. See [Terminal command](#terminal-command).
+
+- 📱 **Open on Your Phone**:
+  - The phone button on cards, table rows and the radar card shows a QR code with the app's address on your network, and copies that address.
+  - If the computer has several addresses (Wi-Fi, cable, VPN), pick which one to use. A custom host from the **Host** menu comes first, and a custom URL such as an ngrok tunnel is used as saved.
+  - If an app only accepts connections from this computer, AppMap says so and shows how to start it for your network. The code appears once it has restarted.
+  - Codes are drawn in your browser. No address is sent to an outside service.
 
 - 🛡️ **Safe Process Termination**:
   - Kill hung or runaway dev servers directly from the UI with modal confirmation.
@@ -225,6 +232,8 @@ All OS-specific logic lives in [`lib/platform.js`](lib/platform.js). Each step d
 **Notes**
 - **Linux**: process names/PIDs of *other users'* sockets are only visible when running as root; your own dev servers are always detected. Install `iproute2` (`ss`) or `lsof`.
 - **Windows**: requires PowerShell 5+ (built in on Windows 10/11). Windows doesn't expose another process' working directory, so AppMap infers the project folder from script paths (e.g. `node C:\work\shop\node_modules\vite\bin\vite.js` → `C:\work\shop`). Apps started as bare `node server.js` may show no folder.
+- **Requests to your apps**: AppMap loads `/` on each port to read its title, status and response time. It asks again every 30 seconds while a dashboard is open (every 4 seconds until an app answers properly) and leaves apps that already answered alone when none is. **Rescan** asks right away. Ports that open or close are noticed within 4 seconds either way.
+- **Damaged data file**: if `app-map-data.json` cannot be read, AppMap keeps it as `app-map-data.damaged-<date>.json` and starts with empty data.
 - **WSL**: run AppMap inside WSL to see WSL servers (Linux mode), or on Windows to see Windows servers.
 
 ---

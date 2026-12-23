@@ -2,7 +2,7 @@ const test = require('node:test');
 const assert = require('node:assert');
 const platform = require('../lib/platform');
 
-const { parseEtimeToSeconds, formatUptime, parsePsMetrics, parseVmStatAvailableBytes } = platform._internal;
+const { parseEtimeToSeconds, formatUptime, parsePsMetrics, parseProcStat, linuxCpuPercent, parseVmStatAvailableBytes } = platform._internal;
 
 test('parseEtimeToSeconds handles ps etime formats', () => {
   assert.strictEqual(parseEtimeToSeconds('00:42'), 42);
@@ -83,4 +83,19 @@ test('getProcessMetrics returns metrics for the current process', () => {
     assert.ok(mine.memoryMb > 0);
   }
   assert.strictEqual(platform.getProcessMetrics([]).size, 0);
+});
+
+test('parseProcStat copes with spaces and parentheses in the name', () => {
+  const rest = 'S 1 7 7 0 -1 4194560 100 0 0 0 250 50 0 0 20 0 11 0 98765 1000 200';
+  assert.deepStrictEqual(parseProcStat(`7 (my (odd) app) ${rest}`), { ticks: 300, startTicks: 98765 });
+  assert.strictEqual(parseProcStat(''), null);
+});
+
+test('Linux CPU is measured between two samples of the same process', () => {
+  const pid = 987654321;
+  assert.strictEqual(linuxCpuPercent(pid, { ticks: 100, startTicks: 5 }, 10000), null);
+  assert.strictEqual(linuxCpuPercent(pid, { ticks: 500, startTicks: 5 }, 14000), 100);
+  assert.strictEqual(linuxCpuPercent(pid, { ticks: 501, startTicks: 5 }, 14010), 100, 'too soon to measure again');
+  assert.strictEqual(linuxCpuPercent(pid, { ticks: 1300, startTicks: 5 }, 18000), 200);
+  assert.strictEqual(linuxCpuPercent(pid, { ticks: 3, startTicks: 9 }, 22000), null, 'the pid was reused');
 });

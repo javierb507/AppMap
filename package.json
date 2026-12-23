@@ -19,7 +19,7 @@
     "dev-tools"
   ],
   "author": "javierb507",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
   "engines": {
     "node": ">=18"
@@ -35,5 +35,8 @@
   },
   "dependencies": {
     "express": "^5.3.0"
+  },
+  "devDependencies": {
+    "jsqr": "^1.4.0"
   }
 }

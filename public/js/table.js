@@ -84,7 +84,7 @@ class TableRenderer {
     }
 
     const sorted = this.sortApps(apps);
-    const signature = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.category}:${a.git?.branch || ''}`).join('|')
+    const signature = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.isOnline}:${a.isRawTcp}:${a.category}:${a.git?.branch || ''}`).join('|')
       + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
 
     if (signature === this.renderedSignature) {
@@ -187,6 +187,7 @@ class TableRenderer {
           <td><span class="meta-chip" style="font-size:0.7rem;">${this.escapeHtml(String(app.category || '').toUpperCase())}</span></td>
           <td class="td-actions"><div class="td-actions-row">
             <a href="${this.escapeHtml(targetUrl)}" target="_blank" class="btn-open-app" title="Launch ${this.escapeHtml(targetUrl)}" style="padding:0.25rem 0.5rem; font-size:0.75rem;">Open ↗</a>
+            ${PhoneDialog.buttonHtml(app, 'btn-card-action btn-phone-compact')}
             <button class="btn-card-action" style="padding:0.25rem 0.5rem;" data-table-edit="${this.escapeHtml(app.id)}" title="Edit metadata">✏️</button>
             ${!isSelf && app.pid ? `
               <button class="btn-card-action btn-kill" style="padding:0.25rem 0.5rem;" data-table-kill="${app.pid}" data-table-port="${app.port}" data-table-name="${this.escapeHtml(app.title)}" data-table-cwd="${this.escapeHtml(app.cwd || '')}" title="Kill Process">💀</button>
