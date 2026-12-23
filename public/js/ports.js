@@ -9,6 +9,7 @@ class PortResolver {
   constructor() {
     this.conflicts = [];  // apps with a portConflict
     this.leftovers = [];  // leftover servers that nobody is waiting for
+    this.apps = [];
     this.hidden = new Set(JSON.parse(localStorage.getItem('appmap_hidden_conflicts') || '[]'));
     this.rendered = '';
     this.isBusy = false;
@@ -38,14 +39,29 @@ class PortResolver {
         togglePanel(false);
         this.resolve(Number(free.dataset.freePort));
       }
+      const check = e.target.closest('[data-check-port]');
+      if (check) {
+        togglePanel(false);
+        this.check(Number(check.dataset.checkPort));
+      }
       const hide = e.target.closest('[data-hide-conflict]');
       if (hide) this.hide(hide.dataset.hideConflict);
     });
 
+    const input = document.getElementById('portCheckInput');
+    input.addEventListener('input', () => this.renderMatches([]));
     document.getElementById('portCheckForm').addEventListener('submit', (e) => {
       e.preventDefault();
-      togglePanel(false);
-      this.check(Number(document.getElementById('portCheckInput').value));
+      const text = input.value.trim();
+      const isPort = /^\d+$/.test(text);
+      const matches = isPort ? [] : findPortsByName(this.apps, text).matches;
+      this.renderMatches(matches.length > 1 ? matches : []);
+      if (isPort || matches.length === 1) {
+        togglePanel(false);
+        this.check(isPort ? Number(text) : matches[0].port);
+      } else if (matches.length === 0) {
+        window.ui?.showToast(`Nothing on this computer is called "${text}"`, 'danger');
+      }
     });
 
     document.getElementById('closePortModalBtn').addEventListener('click', () => this.dialog.close());
@@ -59,6 +75,7 @@ class PortResolver {
   }
 
   setApps(apps) {
+    this.apps = apps;
     this.conflicts = apps.filter(a => a.portConflict);
     const blocking = new Set(this.conflicts.map(a => a.portConflict.wantedPort));
     this.leftovers = apps.filter(a => a.isLeftover && !blocking.has(a.port));
@@ -285,13 +302,27 @@ class PortResolver {
       </div>`;
   }
 
+  /** Several apps can share a name, so let the person pick one. */
+  renderMatches(apps) {
+    const e = Telemetry.escapeHtml;
+    const list = document.getElementById('portMatches');
+    list.classList.toggle('hidden', apps.length === 0);
+    list.innerHTML = apps.map(a => this.rowHtml(`${e(a.title)} on ${a.port}`,
+      e(a.pid ? PortResolver.describe(a) : a.processName),
+      `<button type="button" class="alarm-item-btn" data-check-port="${a.port}">Check</button>`)).join('');
+  }
+
   itemHtml(name, meta, port, blockedReason) {
+    return this.rowHtml(name, meta, this.freeButton(port, blockedReason, 'alarm-item-btn conflict-free-btn'));
+  }
+
+  rowHtml(name, meta, button) {
     return `<div class="watch-item">
       <div class="watch-item-text">
         <div class="watch-item-name" title="${name}">${name}</div>
         <div class="watch-item-meta" title="${meta}">${meta}</div>
       </div>
-      ${this.freeButton(port, blockedReason, 'alarm-item-btn conflict-free-btn')}
+      ${button}
     </div>`;
   }
 }

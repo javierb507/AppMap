@@ -116,21 +116,12 @@ class UIController {
 
     // 7. Reset Filter Button in Empty State
     document.getElementById('emptyResetFilterBtn')?.addEventListener('click', () => {
-      this.currentScope = 'apps';
-      this.currentCategory = 'all';
       this.searchQuery = '';
       if (this.searchInput) this.searchInput.value = '';
-      
-      const scopeToggle = document.getElementById('scopeToggle');
-      scopeToggle?.querySelectorAll('.scope-btn').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-scope') === 'apps');
-      });
-
-      this.categoryTabs?.querySelectorAll('.tab-btn').forEach(b => {
-        b.classList.toggle('active', b.getAttribute('data-category') === 'all');
-      });
-      window.appState.applyFiltersAndRender();
+      this.clearSearchBtn?.classList.add('hidden');
+      this.showAllCategories('apps');
     });
+    document.getElementById('hiddenMatchesBtn')?.addEventListener('click', () => this.showAllCategories('all'));
 
     // 8. Refresh Interval Selector
     const intervalSelect = document.getElementById('refreshIntervalSelect');
@@ -141,6 +132,26 @@ class UIController {
         this.showToast(ms > 0 ? `Auto-refresh set to ${ms / 1000}s` : 'Auto-refresh paused', 'info');
       });
     }
+  }
+
+  showAllCategories(scope) {
+    this.currentScope = scope;
+    this.currentCategory = 'all';
+    document.querySelectorAll('#scopeToggle .scope-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-scope') === scope);
+    });
+    this.categoryTabs?.querySelectorAll('.tab-btn').forEach(b => {
+      b.classList.toggle('active', b.getAttribute('data-category') === 'all');
+    });
+    window.appState.applyFiltersAndRender();
+  }
+
+  /** Search results that the chosen tabs leave out. */
+  showHiddenMatches(count) {
+    const button = document.getElementById('hiddenMatchesBtn');
+    if (!button) return;
+    button.classList.toggle('hidden', count === 0);
+    button.textContent = `${count} more outside these tabs. Show all`;
   }
 
   buildSkinMenu() {

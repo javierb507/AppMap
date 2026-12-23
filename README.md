@@ -32,7 +32,7 @@ Ever had a development session that looked like this?
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
 - 🚧 **Port Conflict Resolver**: See which process pushed your app from `3000` to `3001`, spot servers left behind by closed terminals, and free the port in one click.
-- ⌨️ **Terminal Command**: `appmap list`, `appmap kill 3000` and `appmap open 3000` from any terminal.
+- ⌨️ **Terminal Command**: `appmap list`, `appmap kill 3000` and `appmap open "Recipe Box"` from any terminal, by port or by name.
 - 📱 **Open on Your Phone**: Scan a QR code to open any app on a real phone, with no IP address to look up or type.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
@@ -130,7 +130,7 @@ Ever had a development session that looked like this?
   - 1-click **sort pills**: `CPU ↓`, `RAM ↓`, `Port ↑`, `Name` — the heaviest process jumps to the top.
   - Bidirectional sync with the canvas: hover a row to aim the laser beam at its node, click to lock the node and open its action card, click a node to scroll its row into view.
   - Row re-sorting **pauses while your cursor is over the list**, so a click target never jumps away on the next telemetry tick.
-  - Driven by the same global search bar (`/`) and filters as the rest of the dashboard — one source of truth, no second search box.
+  - Driven by the same global search bar (`/`) and filters as the rest of the dashboard — one source of truth, no second search box. If the chosen tabs hide some matches, the search bar says how many and shows them in one click.
 
 - 🌌 **Three Interactive Views**:
   1. **Radar Galaxy Map**:
@@ -177,11 +177,11 @@ Ever had a development session that looked like this?
   - **Leftover servers** are dev servers still running after the terminal or editor that started them closed. One click stops them, together with the `npm run dev` or watcher around them. Services run by launchd or systemd are not counted.
   - Anything that is not a leftover is shown first and asks for confirmation. Force stop is offered only if a normal stop is ignored.
   - After freeing a port, AppMap checks that it stays free and shows the command to restart your app there. It never starts anything itself.
-  - Check any port from the 🚧 menu, e.g. after `EADDRINUSE` stopped a server from starting.
+  - Check any port or app name from the 🚧 menu, e.g. after `EADDRINUSE` stopped a server from starting.
   - AppMap will not stop itself, Docker and similar container tools, or macOS AirPlay (port 5000), and explains what to do instead.
 
 - ⌨️ **Terminal Command**:
-  - `appmap list`, `appmap kill <port>` and `appmap open <port>` do the everyday jobs without leaving the terminal. See [Terminal command](#terminal-command).
+  - `appmap list`, `appmap kill` and `appmap open` do the everyday jobs without leaving the terminal. See [Terminal command](#terminal-command).
 
 - 📱 **Open on Your Phone**:
   - The phone button on cards, table rows and the radar card shows a QR code with the app's address on your network, and copies that address.
@@ -219,6 +219,8 @@ appmap list          # running apps, ports, CPU, RAM and folders
 appmap kill 3000     # stop what is using port 3000 and check that it stays free
 appmap open 3000     # open the app in your browser
 ```
+
+`kill` and `open` also take the name shown in AppMap, including one you set yourself: `appmap open Recipe Box`.
 
 #### Examples
 
@@ -261,6 +263,13 @@ $ appmap open 5174
 Opening Pine & Pebble Shop at http://localhost:5174
 ```
 
+**Use a name instead of a port.** Part of the name is enough if only one app matches. If several do, nothing happens and AppMap lists them with their ports.
+
+```console
+$ appmap open orders
+Opening Orders API at http://localhost:8000
+```
+
 **Use it in scripts.** `--json` works with tools such as [`jq`](https://jqlang.org), and `--yes` skips the question.
 
 ```bash
@@ -275,6 +284,8 @@ appmap kill 3000 --yes && npm run dev
 
 - `list` shows the same apps as the dashboard. Add `--all` for system and desktop services, or `--json` for scripts and launchers.
 - `kill` says what it found and asks before stopping it, except for a leftover server whose terminal has closed. It refuses the same things as the dashboard. `--yes` skips the question, and `--force` ends a process that ignores a normal stop.
+- Capitals, extra spaces and emoji in names do not matter. Put a name in quotes if it has characters your terminal treats specially, such as `&`.
+- With anything less than the full name, `kill` always asks first, even for a leftover server, and `--yes` is refused.
 - If AppMap runs on another port, set `APPMAP_PORT`, e.g. `APPMAP_PORT=12000 appmap list`.
 - Exit codes: `0` done, `1` not done, `2` wrong usage.
 - To remove the command, run `npm rm --global app-map`.

@@ -449,7 +449,7 @@ class AppState {
     const cat = window.ui ? window.ui.currentCategory : 'all';
     const query = window.ui ? window.ui.searchQuery : '';
 
-    this.filteredApps = this.apps.filter(app => {
+    const isInTabs = (app) => {
       // 1. Favorites Category Tab: ALWAYS show favorited apps
       if (cat === 'fav') {
         if (!app.isFavorite) return false;
@@ -460,7 +460,10 @@ class AppState {
         // Specific Category Filter
         if (cat !== 'all' && app.category !== cat) return false;
       }
+      return true;
+    };
 
+    const isFound = (app) => {
       // 3. Search Query Filter
       if (query) {
         const portStr = String(app.port);
@@ -479,6 +482,7 @@ class AppState {
           portStr.includes(query) ||
           pidStr.includes(query) ||
           title.includes(query) ||
+          nameContains(app.title, query) ||
           rawTitle.includes(query) ||
           framework.includes(query) ||
           procName.includes(query) ||
@@ -493,7 +497,11 @@ class AppState {
       }
 
       return true;
-    });
+    };
+
+    const found = this.apps.filter(isFound);
+    this.filteredApps = found.filter(isInTabs);
+    window.ui?.showHiddenMatches(query ? found.length - this.filteredApps.length : 0);
 
     // Render to Active Views (each view patches in place when its structure is unchanged)
     window.radar?.setApps(this.filteredApps);
