@@ -1,5 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const http = require('node:http');
 const { PASSCODE, request, startAppMap, freePort } = require('./helpers');
 
 const REMOTE = { Host: '192.168.1.50:10000' };
@@ -60,6 +61,29 @@ test('server access and custom apps', async (t) => {
     for (const url of ['http://localhost.evil.example/x', 'http://localhost@evil.example/x', 'nonsense']) {
       const res = await call({ path: `/api/favicon-proxy?url=${encodeURIComponent(url)}` });
       assert.strictEqual(res.status, 400, url);
+    }
+  });
+
+  await t.test('the favicon proxy lets go of an app that never stops sending', async () => {
+    let appClosed;
+    const closed = new Promise(resolve => { appClosed = resolve; });
+    const endless = http.createServer((req, res) => {
+      if (req.url !== '/endless.ico') return res.end();
+      const timer = setInterval(() => res.write('x'), 20);
+      res.on('close', () => { clearInterval(timer); appClosed(true); });
+    });
+    await new Promise(resolve => endless.listen(0, '127.0.0.1', resolve));
+    try {
+      const url = `http://127.0.0.1:${endless.address().port}/endless.ico`;
+      const req = http.get({ host: '127.0.0.1', port: app.port, path: `/api/favicon-proxy?url=${encodeURIComponent(url)}` });
+      req.on('error', () => {});
+      await new Promise(resolve => req.on('response', resolve));
+      req.destroy();
+      const timeout = new Promise(resolve => setTimeout(resolve, 3000, false).unref());
+      assert.ok(await Promise.race([closed, timeout]));
+    } finally {
+      endless.closeAllConnections();
+      endless.close();
     }
   });
 

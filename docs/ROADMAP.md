@@ -34,7 +34,7 @@
 
 ### Known limitations
 
-- **Linux CPU % is a lifetime average.** `ps -o %cpu` on Linux reports cumulative CPU time ÷ elapsed time, so a process that spiked ten minutes ago reads near zero. macOS (`%cpu` is a ~1-minute decaying average) and Windows (delta-based) are accurate. Fix is the same delta trick already used on Windows: add `time=` to the existing `ps` columns and keep a per-PID sample map. ~25 lines, zero extra subprocess spawns.
+- **Linux CPU %** was a lifetime average up to v1.3.0. It is now measured between scans from `/proc/<pid>/stat`.
 - **Matrix skin flattens category hues.** Every ring sits in the green band by design, so Web / API / AI rings lose their colour distinction.
 
 ---
@@ -142,7 +142,7 @@ Note the scope line: AppMap **shows** what is missing, it does not start anythin
 ### Suggested order
 
 1. **Service Watchdog Alarms** — build the alarm channel once, properly.
-2. **Fix Linux CPU sampling** — small, and #2 depends on it.
+2. **Fix Linux CPU sampling** — done.
 3. **Resource Threshold Alerts** — reuses #1's surface.
 4. **Uptime & Flap History** — makes #1 smarter.
 5. **Workspace Profiles** — only if multi-project juggling is a real pain.

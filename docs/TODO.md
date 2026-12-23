@@ -12,26 +12,14 @@ Next features, ordered. Full reasoning for each sits in [ROADMAP.md](ROADMAP.md)
 - [x] **Docked App & Process Navigator** — sortable, hover-paused, radar-synced · `v1.1.0`
 - [x] **Six skins + motion smoothing** — tokenized radar canvas · `v1.2.0`
 - [x] **Service Watchdog alarms** — fingerprint matching, grace window, banner, notification, chime · `v1.3.0`
+- [x] **Linux CPU sampling** — measured between scans instead of averaged over the process lifetime
 - [x] **Port Conflict Resolver** — conflicts, leftover servers, free a port and confirm it stays free
 
 ---
 
 ## Next up
 
-### 1. Fix Linux CPU sampling — *small, blocks #2*
-
-`ps -o %cpu` on Linux is a **lifetime average** (cumulative CPU time ÷ elapsed), so a process that spiked ten minutes ago reads near zero. macOS and Windows are already accurate.
-
-- [ ] Add `time=` to the existing `ps -o` column list in `lib/platform.js` (no new subprocess)
-- [ ] Keep a `posixCpuSamples` map, mirroring the existing `winCpuSamples` delta logic
-- [ ] Fall back to `%cpu` on the first sample, before a delta exists
-- [ ] Extend `test/telemetry.test.js` with the cumulative-CPU parser (`[dd-]hh:mm:ss` and macOS `mmm:ss.ss`)
-
-**Why first:** ~25 lines, and Resource Threshold Alerts are half-broken on Linux without it.
-
----
-
-### 2. Resource Threshold Alerts — *small*
+### 1. Resource Threshold Alerts — *small*
 
 Alarm when a process crosses a CPU or RAM threshold, reusing the watchdog's alarm channel.
 
@@ -41,11 +29,9 @@ Alarm when a process crosses a CPU or RAM threshold, reusing the watchdog's alar
 - [ ] Conservative defaults, or a webpack build trips every rule
 - [ ] Threshold editor in the Process Inspector modal
 
-**Depends on:** #1 for Linux correctness.
-
 ---
 
-### 3. Uptime & Flap History — *small*
+### 2. Uptime & Flap History — *small*
 
 A crash-looping dev server looks healthy in a point-in-time scan — it is up every time you look.
 
@@ -58,7 +44,7 @@ A crash-looping dev server looks healthy in a point-in-time scan — it is up ev
 
 ---
 
-### 4. Workspace Profiles — *medium*
+### 3. Workspace Profiles — *medium*
 
 - [ ] Save the current set of running services as a named workspace
 - [ ] Show which members are up and which are missing on reopen
@@ -73,7 +59,7 @@ A crash-looping dev server looks healthy in a point-in-time scan — it is up ev
 
 ## Situational — pick by whether you actually hit the problem
 
-### 5. Health Endpoint Probes — *small*
+### 4. Health Endpoint Probes — *small*
 
 - [ ] Per-app health path (`/healthz` instead of `/`), with expected status and optional body substring
 - [ ] Status history that can express *degraded but listening*, which the current binary up/down cannot

@@ -16,7 +16,7 @@
     "dev-tools"
   ],
   "author": "javierb507",
-  "license": "ISC",
+  "license": "GPL-3.0-only",
   "type": "commonjs",
   "engines": {
     "node": ">=18"

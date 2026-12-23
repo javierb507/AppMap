@@ -2,6 +2,7 @@ const express = require('express');
 const path = require('path');
 const fs = require('fs');
 const http = require('http');
+const https = require('https');
 const scanner = require('./lib/scanner');
 const store = require('./lib/store');
 const actions = require('./lib/actions');
@@ -214,7 +215,8 @@ app.get('/api/apps', async (req, res) => {
 // Force immediate rescan
 app.post('/api/scan', async (req, res) => {
   try {
-    const apps = await scanner.scan(PORT);
+    await scanner.currentScanPromise; // it may be reusing older answers
+    const apps = await scanner.scan(PORT, { isForced: true });
     const primaryLanIp = scanner.primaryLanIp || platform.getPrimaryLanIp();
     const networkIps = scanner.networkIps || platform.getNetworkIps();
     const hostResources = scanner.hostResources || platform.getHostResources(apps);
@@ -514,14 +516,14 @@ app.get('/api/favicon-proxy', (req, res) => {
   } catch (_) {
     return res.status(400).send('Invalid url parameter');
   }
-  if (parsed.protocol !== 'http:' || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
+  if (!['http:', 'https:'].includes(parsed.protocol) || !['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname)) {
     return res.status(400).send('Invalid url parameter');
   }
 
   try {
     let finished = false;
 
-    const proxyReq = http.get(parsed, { timeout: 1500 }, (remoteRes) => {
+    const proxyReq = (parsed.protocol === 'https:' ? https : http).get(parsed, { timeout: 1500, rejectUnauthorized: false }, (remoteRes) => {
       if (finished || res.headersSent) return;
       finished = true;
       if (remoteRes.statusCode === 200) {
@@ -535,6 +537,9 @@ app.get('/api/favicon-proxy', (req, res) => {
         res.status(404).send('Not found');
       }
     });
+
+    // An app may answer every path with a stream that never ends
+    res.on('close', () => proxyReq.destroy());
 
     proxyReq.on('error', () => {
       if (finished || res.headersSent) return;
@@ -576,7 +581,7 @@ app.get('/api/events', (req, res) => {
 let previousPortsSignature = '';
 setInterval(async () => {
   try {
-    const apps = await scanner.scan(PORT);
+    const apps = await scanner.scan(PORT, { isWatched: sseClients.size > 0 });
     const signature = apps.map(a => `${a.port}:${a.pid}:${a.isOnline}:${a.isFavorite}:${a.fingerprint}:${a.hasPortChanged}:${a.customIcon || ''}`).join('|');
     const topologyChanged = signature !== previousPortsSignature;
     previousPortsSignature = signature;

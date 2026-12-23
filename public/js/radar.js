@@ -720,8 +720,8 @@ class RadarGalaxy {
     // Network row with quick copy
     let networkBoxHtml = '';
     if (app.isNetworkExposed) {
-      const lanTarget = `http://${lanIp}:${app.port}`;
-      const localTarget = `http://localhost:${app.port}`;
+      const lanTarget = `${window.appState.getSchemeOf(app)}://${lanIp}:${app.port}`;
+      const localTarget = window.appState.getLocalUrl(app);
       networkBoxHtml = `
         <div class="tooltip-network-row">
           <div class="tooltip-network-item">
@@ -739,7 +739,7 @@ class RadarGalaxy {
         <div class="tooltip-network-row">
           <div class="tooltip-network-item" style="color:#94a3b8;">
             <span>🔒 Loopback Only: <strong>127.0.0.1:${app.port}</strong></span>
-            <button class="tooltip-copy-btn" onclick="navigator.clipboard.writeText('http://localhost:${app.port}'); window.ui?.showToast('Copied loopback URL', 'success'); event.stopPropagation();" title="Copy Loopback URL">Copy</button>
+            <button class="tooltip-copy-btn" onclick="navigator.clipboard.writeText('${window.appState.getLocalUrl(app)}'); window.ui?.showToast('Copied loopback URL', 'success'); event.stopPropagation();" title="Copy Loopback URL">Copy</button>
           </div>
           ${isRemote ? `<div style="font-size:0.68rem; color:#fbbf24; margin-top:2px;">⚠️ Bound to host loopback only. Not directly reachable across LAN.</div>` : ''}
         </div>
