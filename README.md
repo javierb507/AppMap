@@ -3,7 +3,7 @@
 > **Stop the localhost chaos. Find every running app instantly.**  
 > The ultimate visual command center designed for modern multi-project development and vibe coding — never lose track of a dev port again.
 
-[![Release v1.3.0](https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.3.0)
+[![Release v1.4.0](https://img.shields.io/badge/release-v1.4.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.4.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
 [![License](https://img.shields.io/badge/license-GPL--3.0-64748b?style=flat-square)](LICENSE)
@@ -32,6 +32,7 @@ Ever had a development session that looked like this?
 - 🔄 **Smart Port-Shift Tracking**: When an app jumps ports (e.g. `5173 → 5174`), AppMap recognizes its fingerprint and seamlessly moves your notes, tags, and favorites with it.
 - 🔔 **Service Watchdog**: Arm an alarm on any service. When it stops listening, AppMap raises a banner, a browser notification and a tone — and clears itself the moment the service comes back.
 - 🚧 **Port Conflict Resolver**: See which process pushed your app from `3000` to `3001`, spot servers left behind by closed terminals, and free the port in one click.
+- ⌨️ **Terminal Command**: `appmap list`, `appmap kill 3000` and `appmap open 3000` from any terminal.
 - 📱 **Open on Your Phone**: Scan a QR code to open any app on a real phone, with no IP address to look up or type.
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
@@ -43,6 +44,8 @@ Ever had a development session that looked like this?
 ---
 
 ## 📸 Screenshots & Visual Showcase
+
+*The apps, folders and addresses shown are made up for the demo.*
 
 ### 🌌 Radar Galaxy View & Docked Navigator
 *Real-time orbital canvas mapping local services by port bands — rotating radar sweep, live latency pings, star halos for favorites, radial CPU/RAM thermal arcs on every node, and the docked App & Process Navigator listing each app with its process name, PID, uptime and live resource bars.*
@@ -58,6 +61,27 @@ Ever had a development session that looked like this?
 
 ---
 
+### 🚧 Port Conflict Resolver
+*The banner says which process holds the port your app wanted and where the app went instead. Here a server left running after its terminal closed holds `5173`, and one click frees it.*
+
+![Port conflict banner above the app cards](docs/images/port-conflict-resolver.png)
+
+---
+
+### ⌨️ Terminal Command
+*List, stop and open apps without leaving the terminal. More in [Terminal command](#terminal-command).*
+
+![appmap list, kill and open in a terminal](docs/images/terminal-command.png)
+
+---
+
+### 📱 Open on Your Phone
+*Scan the code to open the app on a phone on the same network.*
+
+<img src="docs/images/phone-qr-code.png" alt="QR code dialog for opening an app on a phone" width="420">
+
+---
+
 ### ⭐ Developer Cards & Favorites Filter
 *Glassmorphic cards with responsive latency badges, framework chips, project paths, 1-click launch, and reactive star pinning with dedicated Favorites isolation.*
 
@@ -68,7 +92,7 @@ Ever had a development session that looked like this?
 ### 🎨 App Icon & Visual Identity Picker
 *Custom visual identity manager with 1-click emoji palette, custom image/SVG URLs, live icon preview, automatic disk/web favicon detection, and a System & Process Inspector showing live CPU, memory, host RAM share, uptime and resource trends.*
 
-![App Icon Picker Dialog](docs/images/edit-modal-icons.png)
+<img src="docs/images/edit-modal-icons.png" alt="App icon picker and process inspector" width="560">
 
 ---
 
@@ -196,6 +220,59 @@ appmap kill 3000     # stop what is using port 3000 and check that it stays free
 appmap open 3000     # open the app in your browser
 ```
 
+#### Examples
+
+**See what is running.** Below the table, AppMap points out port conflicts and servers left behind by closed terminals. Columns are dropped to fit a narrow terminal.
+
+```console
+$ appmap list
+ PORT  NAME                TYPE               PROCESS  PID  CPU     RAM  UPTIME  BRANCH            FOLDER
+ 3000  Recipe Box          Express            node     104   0%   51 MB      3m  main              ~/code/recipe-box
+ 5173  Pine & Pebble Shop  Vite               node     647   0%   85 MB     22s  feature/checkout  ~/code/storefront
+ 5174  Pine & Pebble Shop  Vite               node     692   1%   78 MB      7s  feature/checkout  ~/code/storefront
+ 8000  Orders API          FastAPI / Uvicorn  uvicorn   54   0%   53 MB      3m  develop           ~/code/orders-api
+
+Pine & Pebble Shop wanted port 5173 but got 5174: Pine & Pebble Shop has it.
+Left running after their terminal closed: 5173. Stop one with: appmap kill <port>
+```
+
+**Free a port held by a leftover server.** Nobody is using it any more, so it is stopped without a question.
+
+```console
+$ appmap kill 5173
+Port 5173 is used by Pine & Pebble Shop (node, PID 647, up 1m, ~/code/storefront, left running after its terminal closed).
+Port 5173 is free.
+To start it again: cd '/home/alex/code/storefront' && npm run dev
+```
+
+**Stop an app that is still in use.** AppMap asks first. Anything but `y` leaves it running.
+
+```console
+$ appmap kill 5001
+Port 5001 is used by Mail Preview (flask, PID 194, up 3m, ~/code/mailer).
+It may have unsaved work. Stop it? [y/N] y
+Port 5001 is free.
+```
+
+**Open an app.**
+
+```console
+$ appmap open 5174
+Opening Pine & Pebble Shop at http://localhost:5174
+```
+
+**Use it in scripts.** `--json` works with tools such as [`jq`](https://jqlang.org), and `--yes` skips the question.
+
+```bash
+# Apps using more than 300 MB
+appmap list --json | jq -r '.[] | select(.memoryMb > 300) | "\(.port) \(.title) \(.memoryMb) MB"'
+
+# Free the port, then start your own server on it
+appmap kill 3000 --yes && npm run dev
+```
+
+#### Good to know
+
 - `list` shows the same apps as the dashboard. Add `--all` for system and desktop services, or `--json` for scripts and launchers.
 - `kill` says what it found and asks before stopping it, except for a leftover server whose terminal has closed. It refuses the same things as the dashboard. `--yes` skips the question, and `--force` ends a process that ignores a normal stop.
 - If AppMap runs on another port, set `APPMAP_PORT`, e.g. `APPMAP_PORT=12000 appmap list`.
@@ -250,7 +327,7 @@ All OS-specific logic lives in [`lib/platform.js`](lib/platform.js). Each step d
 
 ```
 App-map/
-├── package.json          # Project metadata and start scripts (v1.1.0)
+├── package.json          # Project metadata and start scripts
 ├── server.js             # Express 5 server listening on port 10000 & SSE stream
 ├── bin/
 │   └── appmap.js         # The `appmap` terminal command
@@ -290,11 +367,14 @@ App-map/
     │   ├── telemetry.css # Heat bars, sparklines, docked navigator, arc legend
     │   ├── watchdog.css  # Alarm banner, bell picker, watch list
     │   ├── ports.css     # Conflict banner, leftover badge, port dialog
+    │   ├── phone.css     # Phone dialog and QR code
     │   └── skins.css     # Six skin palettes, skin picker, motion smoothing
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
         ├── telemetry.js  # Shared heat tiers, formatters, bars, sparklines, in-place patching
         ├── watchdog.js   # Watch arming, alarm banner, notifications and chime
+        ├── phone.js      # Open on Your Phone dialog and address picker
+        ├── qr.js         # QR code generator
         ├── ports.js      # Port conflict banner, port check and free dialogs
         ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
@@ -303,6 +383,29 @@ App-map/
         ├── modal.js      # Edit metadata, custom emoji palette & process kill dialogs
         └── ui.js         # Search, category filters, keyboard shortcuts ('/'), toasts
 ```
+
+---
+
+## 🏷️ Release Notes (v1.4.0)
+
+**Port conflicts, terminal command, phone access and safer defaults**
+
+- 🚧 **Port Conflict Resolver**: Shows which process took your app's port, spots servers left behind by closed terminals, and frees the port. Leftovers go in one click; anything else asks first.
+- ⌨️ **Terminal command**: `appmap list`, `appmap kill <port>` and `appmap open <port>`, with `--json` for scripts. Run `npm link` once to install it.
+- 📱 **Open on Your Phone**: A QR code opens any app that accepts network connections on a phone.
+- 🔒 **Passcode for other devices**: Phones and other computers now enter a passcode before they can see or stop anything. Requests from other websites are refused, and text from scanned apps can no longer run as code in the dashboard.
+- 🛡️ **Saved data is protected**: A damaged data file is kept instead of being replaced with an empty one, and a crash while saving cannot leave half a file.
+- 🧬 **App identity**: A project on two ports no longer reports constant port shifts, and a new app on a reused port no longer inherits the old one's name, notes and star.
+- 📡 **Fewer requests to your apps**: Every 30 seconds while a dashboard is open instead of every 4, and none to apps that already answered when no dashboard is open.
+- 🐛 **More fixes**: HTTPS, IPv6-only and slow dev servers are recognized. Linux CPU is measured live. Custom apps can be edited and removed. The header, cards and table fit on phones.
+- 📄 **License**: `package.json` and the README now say GPL-3.0, matching the `LICENSE` file.
+
+**Upgrading from v1.3.0**
+
+- Opening AppMap by its network address now asks for a passcode, even on the same computer. Find it in the **Host** menu at `http://localhost:10000`.
+- Scripts that call AppMap's API from another machine get a `401` until they sign in.
+- A reverse proxy on the same computer must send `X-Forwarded-For` or keep the original `Host`.
+- The first start moves saved notes to the app they belong to, and first writes a copy to `app-map-data.backup.json`.
 
 ---
 
