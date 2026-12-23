@@ -77,7 +77,7 @@ Watching a **process name** rather than a port matters: a Vite server that hops 
 
 ---
 
-### 3. Port Conflict Detective
+### 3. Port Conflict Detective — shipped
 
 **The problem.** `EADDRINUSE` tells you the port is taken. It does not tell you by what, from which folder, or on which branch.
 

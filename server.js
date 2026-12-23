@@ -6,6 +6,7 @@ const scanner = require('./lib/scanner');
 const store = require('./lib/store');
 const actions = require('./lib/actions');
 const platform = require('./lib/platform');
+const { inspectPort, freePort, ReclaimError } = require('./lib/reclaim');
 const { Watchdog } = require('./lib/watchdog');
 const { AccessControl, isLocalRequest, isCrossSiteRequest } = require('./lib/access');
 
@@ -404,6 +405,49 @@ app.post('/api/actions/kill', async (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+function parsePort(value) {
+  const port = Number(value);
+  return Number.isInteger(port) && port >= 1 && port <= 65535 ? port : null;
+}
+
+// What is using this port right now?
+app.get('/api/ports/:port', async (req, res) => {
+  const port = parsePort(req.params.port);
+  if (!port) return res.status(400).json({ success: false, error: 'Enter a port between 1 and 65535' });
+  try {
+    const { isFree, holders } = await inspectPort(port, PORT);
+    const titleOf = (pid) => scanner.cachedApps.find(a => a.port === port && a.pid === pid)?.title || null;
+    res.json({
+      success: true,
+      port,
+      isFree,
+      holders: holders.map(({ stopPids, ...holder }) => ({ ...holder, title: titleOf(holder.pid) || holder.processName }))
+    });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+// Stop what holds a port and confirm that the port is free
+app.post('/api/ports/:port/free', async (req, res) => {
+  const port = parsePort(req.params.port);
+  const { pids, force } = req.body || {};
+  if (!port || !Array.isArray(pids) || pids.length === 0 || !pids.every(Number.isInteger)) {
+    return res.status(400).json({ success: false, error: 'A port and the pids to stop are required' });
+  }
+  try {
+    const { stopped } = await freePort({ port, pids, force: force === true, ownPort: PORT });
+    res.json({ success: true, port, stopped });
+  } catch (err) {
+    const isExpected = err instanceof ReclaimError;
+    res.status(isExpected ? 409 : 500).json({ success: false, code: isExpected ? err.code : null, error: err.message });
+  }
+  // A scan already under way still lists the old process
+  await scanner.currentScanPromise;
+  const apps = await scanner.scan(PORT);
+  broadcastSse('apps_updated', { apps, count: apps.length, timestamp: scanner.lastScanTime });
 });
 
 // Open URL in default browser

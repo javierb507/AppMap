@@ -1,0 +1,76 @@
+/* ==========================================================================
+   APPMAP: PORT CONFLICT RESOLVER
+   Builds on the alarm banner and watch panel in watchdog.css.
+   ========================================================================== */
+
+.btn-ports.has-conflict {
+  border-color: var(--neon-amber);
+  color: var(--neon-amber);
+}
+
+.btn-ports.has-conflict .watch-bell-count { background: var(--neon-amber); }
+
+.conflict-banner {
+  background: color-mix(in srgb, var(--neon-amber) 12%, transparent);
+  border-color: var(--neon-amber);
+}
+
+.conflict-banner .alarm-title { color: var(--neon-amber); }
+
+.conflict-banner .alarm-item {
+  flex-wrap: wrap;
+  border-radius: var(--radius-md);
+}
+
+.conflict-free-btn {
+  flex: none;
+  color: var(--neon-amber);
+  border-color: var(--neon-amber);
+  font-weight: 700;
+}
+
+.conflict-free-btn:hover {
+  color: var(--bg-deep);
+  background: var(--neon-amber);
+  border-color: var(--neon-amber);
+}
+
+.leftover-badge {
+  padding: 0.2rem 0.55rem;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--neon-amber);
+  background: color-mix(in srgb, var(--neon-amber) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--neon-amber) 45%, transparent);
+  border-radius: var(--radius-full);
+  cursor: pointer;
+}
+
+.modal-body-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.port-holder .k { flex: none; width: 90px; }
+.port-holder .v { min-width: 0; overflow-wrap: anywhere; }
+
+.port-command {
+  display: block;
+  padding: 0.7rem 0.85rem;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--text-main);
+  background: var(--bg-chip);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow-wrap: anywhere;
+}
+
+/* On phones a panel hung from its own button would leave the screen */
+@media (max-width: 640px) {
+  .header-actions { position: relative; }
+  .watch-picker { position: static; }
+  .watch-panel { width: 100%; max-width: none; }
+}
