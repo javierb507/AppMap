@@ -6,7 +6,7 @@
 [![Release v1.3.0](https://img.shields.io/badge/release-v1.3.0-3b82f6?style=flat-square)](https://github.com/javierb507/AppMap/releases/tag/v1.3.0)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows-8b5cf6?style=flat-square)](#-platform-support)
 [![Node](https://img.shields.io/badge/node-%3E%3D18-10b981?style=flat-square)](https://nodejs.org)
-[![License](https://img.shields.io/badge/license-ISC-64748b?style=flat-square)](LICENSE)
+[![License](https://img.shields.io/badge/license-GPL--3.0-64748b?style=flat-square)](LICENSE)
 
 ---
 
@@ -95,7 +95,7 @@ Ever had a development session that looked like this?
 
 - 🔥 **Live Process Resource Telemetry**:
   - Per-process **CPU %**, **RAM (RSS)** in MB/GB, **share of host RAM**, and **process uptime** for every listening port.
-  - Collected cross-platform in a single batched pass (`ps` on macOS/Linux, one `Get-CimInstance Win32_Process` call on Windows) — no extra subprocess per port, per scan.
+  - Collected cross-platform in a single batched pass (`ps` on macOS/Linux, plus `/proc` for CPU on Linux, one `Get-CimInstance Win32_Process` call on Windows) — no extra subprocess per port, per scan.
   - Rolling **15-sample history** per PID, rendered as inline SVG sparklines in the cards, table, radar tooltip and inspector.
   - **Host summary bar**: RAM in use vs. total, 1-minute load average against core count, plus CPU and RAM totals across all tracked processes (deduplicated when one PID listens on several ports).
   - Telemetry is **in-memory only** — nothing volatile is ever written to `app-map-data.json`.
@@ -206,6 +206,8 @@ All OS-specific logic lives in [`lib/platform.js`](lib/platform.js). Each step d
 **Notes**
 - **Linux**: process names/PIDs of *other users'* sockets are only visible when running as root; your own dev servers are always detected. Install `iproute2` (`ss`) or `lsof`.
 - **Windows**: requires PowerShell 5+ (built in on Windows 10/11). Windows doesn't expose another process' working directory, so AppMap infers the project folder from script paths (e.g. `node C:\work\shop\node_modules\vite\bin\vite.js` → `C:\work\shop`). Apps started as bare `node server.js` may show no folder.
+- **Requests to your apps**: AppMap loads `/` on each port to read its title, status and response time. It asks again every 30 seconds while a dashboard is open (every 4 seconds until an app answers properly) and leaves apps that already answered alone when none is. **Rescan** asks right away. Ports that open or close are noticed within 4 seconds either way.
+- **Damaged data file**: if `app-map-data.json` cannot be read, AppMap keeps it as `app-map-data.damaged-<date>.json` and starts with empty data.
 - **WSL**: run AppMap inside WSL to see WSL servers (Linux mode), or on Windows to see Windows servers.
 
 ---

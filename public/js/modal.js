@@ -82,7 +82,10 @@ class ModalManager {
   }
 
   updateIconPreview(app, customIcon = null) {
-    this.setPreviewIcon(customIcon || (customIcon === null && app?.customIcon) || app?.favicon || '');
+    const detected = app?.favicon || '';
+    // Fetched by AppMap, since the browser refuses self-signed certificates
+    const detectedSrc = detected.startsWith('http') ? `/api/favicon-proxy?url=${encodeURIComponent(detected)}` : detected;
+    this.setPreviewIcon(customIcon || (customIcon === null && app?.customIcon) || detectedSrc);
   }
 
   /** Icons come from users and scanned pages, so never build this as HTML. */
@@ -113,7 +116,10 @@ class ModalManager {
 
     document.getElementById('editCategorySelect').value = app.category || 'web';
     document.getElementById('editTagsInput').value = (app.tags || []).join(', ');
-    document.getElementById('editUrlInput').value = app.customUrl || `http://localhost:${app.port}`;
+    const defaultUrl = app.isManual ? '' : window.appState.getLocalUrl(app);
+    const urlInput = document.getElementById('editUrlInput');
+    urlInput.value = app.customUrl || defaultUrl;
+    urlInput.dataset.defaultUrl = defaultUrl;
     document.getElementById('editNotesInput').value = app.notes || '';
     
     // Icon state
@@ -144,8 +150,8 @@ class ModalManager {
     const lanIp = app.primaryLanIp || window.appState?.primaryLanIp || '127.0.0.1';
     if (hostEl) hostEl.textContent = app.bindingLabel || (app.isLoopbackOnly ? '127.0.0.1 (Local Only)' : '0.0.0.0 (All Interfaces)');
     if (scopeEl) scopeEl.textContent = app.isNetworkExposed ? '🌐 LAN Accessible' : '🔒 Host Loopback Only';
-    if (lanUrlEl) lanUrlEl.textContent = app.isNetworkExposed ? `http://${lanIp}:${app.port}` : 'Not exposed to LAN (Loopback only)';
-    if (localUrlEl) localUrlEl.textContent = `http://localhost:${app.port}`;
+    if (lanUrlEl) lanUrlEl.textContent = app.isNetworkExposed ? `${window.appState.getSchemeOf(app)}://${lanIp}:${app.port}` : 'Not exposed to LAN (Loopback only)';
+    if (localUrlEl) localUrlEl.textContent = window.appState.getLocalUrl(app);
 
     document.getElementById('techCwd').textContent = app.cwd || 'N/A';
     document.getElementById('techCmd').textContent = app.command || 'N/A';
@@ -175,7 +181,10 @@ class ModalManager {
     const category = document.getElementById('editCategorySelect').value;
     const tagsRaw = document.getElementById('editTagsInput').value;
     const tags = tagsRaw.split(',').map(t => t.trim()).filter(Boolean);
-    const url = document.getElementById('editUrlInput').value.trim();
+    const urlInput = document.getElementById('editUrlInput');
+    const typedUrl = urlInput.value.trim();
+    // Leaving the detected address alone is not a choice worth remembering
+    const url = typedUrl === urlInput.dataset.defaultUrl ? '' : typedUrl;
     const notes = document.getElementById('editNotesInput').value.trim();
     const customIcon = document.getElementById('editCustomIconInput').value.trim();
 
