@@ -205,6 +205,15 @@ class AppState {
     return Boolean(h && h !== 'localhost' && h !== '127.0.0.1');
   }
 
+  /** Where the app answers on the computer it runs on: http or https. */
+  getLocalUrl(app) {
+    return app.localUrl || `http://localhost:${app.port}`;
+  }
+
+  getSchemeOf(app) {
+    return this.getLocalUrl(app).split('://')[0];
+  }
+
   getEffectiveHost(app = {}) {
     if (app.isLoopbackOnly) return 'localhost';
 
@@ -220,17 +229,17 @@ class AppState {
 
   getAppTargetUrl(app) {
     if (!app) return '';
-    // If user provided a customUrl in metadata (and it's not the default localhost:port), honor it
-    if (app.customUrl && app.hasCustomMeta && !app.customUrl.startsWith(`http://localhost:${app.port}`)) {
+    // If user provided a customUrl in metadata (and it's not the default address), honor it
+    if (app.customUrl && app.hasCustomMeta && !app.customUrl.startsWith(this.getLocalUrl(app))) {
       return app.customUrl;
     }
 
     if (app.isLoopbackOnly) {
-      return `http://localhost:${app.port}`;
+      return this.getLocalUrl(app);
     }
 
     const host = this.getEffectiveHost(app);
-    return `http://${host}:${app.port}`;
+    return `${this.getSchemeOf(app)}://${host}:${app.port}`;
   }
 
   async setHostMode(mode, customHost = null) {
