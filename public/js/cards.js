@@ -25,7 +25,7 @@ class CardsRenderer {
     if (empty) empty.classList.add('hidden');
 
     // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
-    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
+    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.framework}:${a.description}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
       + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
     if (signature === this.renderedSignature) {
       Telemetry.patch(this.container, apps);
@@ -33,7 +33,12 @@ class CardsRenderer {
     }
     this.renderedSignature = signature;
 
-    this.container.innerHTML = apps.map(app => this.createCardHtml(app)).join('');
+    const favorites = apps.filter(a => a.isFavorite);
+    const others = apps.filter(a => !a.isFavorite);
+    const cards = (list) => list.map(app => this.createCardHtml(app)).join('');
+    this.container.innerHTML = favorites.length && others.length
+      ? `<h2 class="cards-heading is-favorites">Favorites</h2>${cards(favorites)}<h2 class="cards-heading">Other apps</h2>${cards(others)}`
+      : cards(apps);
 
     // Attach card event listeners
     this.attachEvents();
@@ -65,8 +70,6 @@ class CardsRenderer {
       statusText = app.statusText || 'No response';
     }
 
-    // Framework badge
-    const frameworkBadge = app.framework ? `<span class="framework-badge">${this.escapeHtml(app.framework)}</span>` : '';
     const frameworkIcon = this.getFrameworkIcon(app.framework, app.processName);
 
     // App Icon & Favicon handling (priority: customIcon -> local/web favicon -> framework emoji)
@@ -156,8 +159,25 @@ class CardsRenderer {
     }
 
     return `
-      <div class="app-card ${isSelf ? 'self-card' : ''}" data-port="${app.port}" data-category="${this.escapeHtml(app.category)}" data-telemetry-port="${app.port}">
-        <!-- Header -->
+      <div class="app-card ${isSelf ? 'self-card' : ''} ${isFav ? 'is-favorite' : ''}" data-port="${app.port}" data-category="${this.escapeHtml(app.category)}" data-telemetry-port="${app.port}">
+        <!-- Name -->
+        <div class="card-title-row">
+          <div class="framework-icon-badge">
+            ${iconHtml}
+          </div>
+          <div class="card-ident">
+            <h3 class="card-title" title="${this.escapeHtml(app.title)}">${this.escapeHtml(app.title)}</h3>
+            <p class="card-kind">
+              <span>${this.escapeHtml(describeApp(app))}</span>
+              ${app.nameLabel ? `<span class="name-label" title="Another app has the same name">${this.escapeHtml(app.nameLabel)}</span>` : ''}
+            </p>
+          </div>
+          <button class="btn-fav-star ${isFav ? 'active' : ''}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" data-fav-port="${app.port}" data-fav-fp="${this.escapeHtml(app.fingerprint || '')}">
+            ${isFav ? '★' : '☆'}
+          </button>
+        </div>
+
+        <!-- Address and status -->
         <div class="card-header">
           <div class="card-header-left">
             <span class="port-pill" title="Click to copy URL: ${this.escapeHtml(targetUrl)}" data-copy-url="${this.escapeHtml(targetUrl)}">
@@ -176,22 +196,11 @@ class CardsRenderer {
               <span class="status-dot"></span>
               <span>${this.escapeHtml(statusText)}</span>
             </span>
-            <button class="btn-fav-star ${isFav ? 'active' : ''}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}" data-fav-port="${app.port}" data-fav-fp="${this.escapeHtml(app.fingerprint || '')}">
-              ${isFav ? '★' : '☆'}
-            </button>
           </div>
         </div>
 
         <!-- Body -->
         <div class="card-body">
-          <div class="card-title-row">
-            <div class="framework-icon-badge" title="${this.escapeHtml(app.framework || app.processName || 'App')}">
-              ${iconHtml}
-            </div>
-            <h3 class="card-title" title="${this.escapeHtml(app.title)}">${this.escapeHtml(app.title)}</h3>
-            ${frameworkBadge}
-          </div>
-
           ${app.description ? `<p class="card-description" title="${this.escapeHtml(app.description)}">${this.escapeHtml(app.description)}</p>` : ''}
 
           <div class="card-chips-row">

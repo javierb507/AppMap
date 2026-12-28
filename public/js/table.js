@@ -34,8 +34,8 @@ class TableRenderer {
           this.sortAsc = !this.sortAsc;
         } else {
           this.sortKey = key;
-          // Resource columns default to highest first
-          this.sortAsc = !['cpuPercent', 'memoryMb', 'uptimeSec'].includes(key);
+          // Resource columns default to highest first, stars to favorites first
+          this.sortAsc = !['cpuPercent', 'memoryMb', 'uptimeSec', 'isFavorite'].includes(key);
         }
 
         // Update header UI indicators
@@ -84,7 +84,7 @@ class TableRenderer {
     }
 
     const sorted = this.sortApps(apps);
-    const signature = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.isOnline}:${a.isRawTcp}:${a.category}:${a.git?.branch || ''}`).join('|')
+    const signature = sorted.map(a => `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.description}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.isOnline}:${a.isRawTcp}:${a.category}:${a.git?.branch || ''}`).join('|')
       + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
 
     if (signature === this.renderedSignature) {
@@ -158,7 +158,7 @@ class TableRenderer {
       const memCell = hasM ? Telemetry.barHtml('mem', app) : '-';
 
       return `
-        <tr data-port="${app.port}" data-telemetry-port="${app.port}">
+        <tr class="${isFav ? 'is-favorite' : ''}" data-port="${app.port}" data-telemetry-port="${app.port}">
           <td class="td-fav">
             <button class="btn-fav-star ${isFav ? 'active' : ''}" data-table-fav="${app.port}" data-table-fp="${this.escapeHtml(app.fingerprint || '')}" title="${isFav ? 'Remove from favorites' : 'Add to favorites'}">
               ${isFav ? '★' : '☆'}
@@ -170,7 +170,9 @@ class TableRenderer {
           <td class="td-app" title="${this.escapeHtml(app.title)}">
             ${iconHtml}
             <span style="font-weight:700;">${this.escapeHtml(app.title)}</span>
+            ${app.nameLabel ? `<span class="name-label" title="Another app has the same name">${this.escapeHtml(app.nameLabel)}</span>` : ''}
             ${isSelf ? '<span class="brand-badge" style="font-size:0.65rem; margin-left:4px;">Hub</span>' : ''}
+            ${app.description ? `<div class="td-app-note">${this.escapeHtml(app.description)}</div>` : ''}
           </td>
           <td><span class="framework-badge">${this.escapeHtml(app.framework || app.processName || '-')}</span></td>
           <td class="code-font" style="color:var(--neon-green);" data-tm="latency">${app.latencyMs ? `${app.latencyMs}ms` : '-'}</td>

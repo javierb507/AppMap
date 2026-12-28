@@ -334,6 +334,8 @@ class AppState {
     this.knownPorts = currentPorts;
 
     this.apps = apps || [];
+    const labels = labelSameNames(this.apps);
+    for (const app of this.apps) app.nameLabel = labels.get(app.id) || '';
     window.ports?.setApps(this.apps);
     window.phone?.refresh();
     this.updateStats();
@@ -483,6 +485,7 @@ class AppState {
           pidStr.includes(query) ||
           title.includes(query) ||
           nameContains(app.title, query) ||
+          describeApp(app).toLowerCase().includes(query) ||
           rawTitle.includes(query) ||
           framework.includes(query) ||
           procName.includes(query) ||

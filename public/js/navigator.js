@@ -104,6 +104,7 @@ class ProcessNavigator {
   sortApps(apps) {
     const key = this.sortKey;
     return [...apps].sort((a, b) => {
+      if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
       if (a.isSelf !== b.isSelf) return a.isSelf ? 1 : -1; // hub last
       if (key === 'cpu') return (b.cpuPercent || 0) - (a.cpuPercent || 0) || a.port - b.port;
       if (key === 'mem') return (b.memoryMb || 0) - (a.memoryMb || 0) || a.port - b.port;
@@ -127,7 +128,7 @@ class ProcessNavigator {
 
     const sorted = this.sortApps(this.apps);
     const order = sorted.map(a =>
-      `${a.port}:${a.pid}:${a.title}:${a.isFavorite}:${a.customIcon || ''}:${window.watchdog?.isWatched(a) ? 'w' : ''}`
+      `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.isFavorite}:${a.customIcon || ''}:${window.watchdog?.isWatched(a) ? 'w' : ''}`
     ).join('|');
 
     // Same rows in the same order -> patch telemetry only
@@ -145,7 +146,12 @@ class ProcessNavigator {
     }
 
     const scrollTop = this.list.scrollTop;
-    this.list.innerHTML = sorted.map(app => this.rowHtml(app)).join('');
+    const rows = (list) => list.map(app => this.rowHtml(app)).join('');
+    const favorites = sorted.filter(a => a.isFavorite);
+    const others = sorted.filter(a => !a.isFavorite);
+    this.list.innerHTML = favorites.length && others.length
+      ? `<h3 class="nav-heading is-favorites">Favorites</h3>${rows(favorites)}<h3 class="nav-heading">Other apps</h3>${rows(others)}`
+      : rows(sorted);
     this.list.scrollTop = scrollTop;
     this.renderedOrder = order;
     if (this.activePort) this.highlight(this.activePort, false);
@@ -184,7 +190,7 @@ class ProcessNavigator {
       </div>` : `<div class="nav-metrics nav-metrics-empty">${app.isManual ? 'No process metrics (manual)' : 'Metrics unavailable'}</div>`;
 
     return `
-      <div class="nav-row ${app.isSelf ? 'is-hub' : ''}" data-port="${app.port}" data-id="${e(app.id)}" data-load-tier="${tier}" title="${e(app.title)} — ${e(app.command || '')}">
+      <div class="nav-row ${app.isSelf ? 'is-hub' : ''} ${app.isFavorite ? 'is-favorite' : ''}" data-port="${app.port}" data-id="${e(app.id)}" data-load-tier="${tier}" title="${e(app.title)} — ${e(app.command || '')}">
         <div class="nav-row-head">
           <div class="nav-icon">${this.iconHtml(app)}</div>
           <div class="nav-ident">
@@ -194,6 +200,10 @@ class ProcessNavigator {
               ${app.isFavorite ? '<span class="nav-fav">★</span>' : ''}
               ${watched ? '<span class="nav-watch-badge" title="Watched by the alarm">🔔</span>' : ''}
               ${app.isSelf ? '<span class="nav-hub-badge">HUB</span>' : ''}
+            </div>
+            <div class="nav-kind">
+              <span>${e(describeApp(app))}</span>
+              ${app.nameLabel ? `<span class="name-label" title="Another app has the same name">${e(app.nameLabel)}</span>` : ''}
             </div>
             <div class="nav-proc">${proc}</div>
           </div>
