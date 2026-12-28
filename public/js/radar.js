@@ -469,7 +469,9 @@ class RadarGalaxy {
   drawNodes(isLight) {
     const ctx = this.ctx;
 
-    for (const node of this.nodes) {
+    // Favorites last, so their names stay on top where space is tight
+    const nodes = [...this.nodes].sort((a, b) => a.app.isFavorite - b.app.isFavorite);
+    for (const node of nodes) {
       const isHovered = this.hoveredNode === node || this.externalHoverPort === node.app.port;
       const isPinned = this.pinnedNode === node;
       const app = node.app;
@@ -592,16 +594,25 @@ class RadarGalaxy {
         const labelY = node.y + node.radius + 18;
         ctx.font = `${app.isFavorite ? 'bold 12px' : '11px'} "Plus Jakarta Sans", sans-serif`;
         ctx.fillStyle = isStrong ? this.theme.ink : this.theme.label;
-        ctx.fillText(iconPrefix + this.truncate(app.title, 24), node.x, labelY);
+        this.fillLabel(iconPrefix + this.truncate(app.title, 24), node.x, labelY);
         if (app.nameLabel) {
           ctx.font = '10px "Plus Jakarta Sans", sans-serif';
           ctx.fillStyle = this.theme.label;
-          ctx.fillText(this.truncate(app.nameLabel, 24), node.x, labelY + 13);
+          this.fillLabel(this.truncate(app.nameLabel, 24), node.x, labelY + 13);
         }
       }
 
       ctx.restore();
     }
+  }
+
+  /** Text with an outline in the background color, so it stays readable over the ring captions. */
+  fillLabel(text, x, y) {
+    this.ctx.strokeStyle = this.theme.surface;
+    this.ctx.lineWidth = 4;
+    this.ctx.lineJoin = 'round';
+    this.ctx.strokeText(text, x, y);
+    this.ctx.fillText(text, x, y);
   }
 
   handleMouseMove(e) {

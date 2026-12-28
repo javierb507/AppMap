@@ -351,6 +351,7 @@ App-map/
 │   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer, telemetry history
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
 │   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
+│   ├── version.js        # Which build is running: version, commit and its time
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
 │   ├── conflicts.js      # Leftover servers and which app lost its port to which process
 │   ├── reclaim.js        # Looks up what holds a port and frees it
