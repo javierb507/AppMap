@@ -388,7 +388,31 @@
 .nav-status-dot.warn { background: var(--neon-amber); }
 .nav-status-dot.tcp  { background: var(--neon-purple); }
 
-.nav-fav { color: #facc15; font-size: 0.75rem; }
+.nav-fav { color: var(--favorite-text); font-size: 0.9rem; }
+
+.nav-kind {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.nav-heading {
+  margin: 0.35rem 0 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+.nav-heading:first-child { margin-top: 0; }
+.nav-heading.is-favorites { color: var(--favorite-text); }
+
+.nav-list .nav-row.is-favorite {
+  border-color: color-mix(in srgb, var(--favorite) 45%, transparent);
+  background-image: linear-gradient(color-mix(in srgb, var(--favorite) 8%, transparent) 0 0);
+}
+.nav-list .nav-row.is-favorite.active { border-color: var(--neon-cyan); }
 
 .nav-hub-badge {
   font-size: 0.58rem;

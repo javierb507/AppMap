@@ -37,7 +37,8 @@ Ever had a development session that looked like this?
 - 🔥 **Live Resource Telemetry**: Per-process CPU %, RAM (RSS), share of host memory and process uptime on every view — no more jumping to `htop`, Activity Monitor or Task Manager to find the runaway dev server.
 - 🧭 **Docked App & Process Navigator**: A sortable sidebar next to the radar listing every app with its process name, PID, port and live CPU/RAM heat bars — click a row to lock its node on the radar.
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
-- 🌟 **Star Your Daily Drivers**: Pin key apps as favorites with glowing celestial halos on the radar and dedicated 1-click filtering.
+- 🌟 **Star Your Daily Drivers**: Favorites turn gold in every view, come first in the cards and the navigator, and have their own filter tab.
+- 🏷️ **Names You Recognize**: Every app shows its name, what it is and what it is for. Apps that share a name get a label with what differs: folder, branch, process or port.
 - 🛠️ **1-Click Actions**: Open apps in browser, reveal project folders in Finder/Explorer, and gracefully terminate zombie processes with one click.
 - 🌍 **True Multiplatform**: Zero native dependencies — runs identically on **macOS**, **Linux**, and **Windows** on fixed port **`http://localhost:10000`**.
 
@@ -82,10 +83,10 @@ Ever had a development session that looked like this?
 
 ---
 
-### ⭐ Developer Cards & Favorites Filter
-*Glassmorphic cards with responsive latency badges, framework chips, project paths, 1-click launch, and reactive star pinning with dedicated Favorites isolation.*
+### ⭐ Developer Cards & Favorites
+*Each card leads with the app's name and what it is. Favorites are gold and come first, and the two apps called Pine & Pebble Shop are told apart by port.*
 
-![Favorites Filtered Cards View](docs/images/favorites-cards-view.png)
+![Cards view with favorites first](docs/images/favorites-cards-view.png)
 
 ---
 
@@ -350,11 +351,13 @@ App-map/
 │   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer, telemetry history
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
 │   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
+│   ├── version.js        # Which build is running: version, commit and its time
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
 │   ├── conflicts.js      # Leftover servers and which app lost its port to which process
 │   ├── reclaim.js        # Looks up what holds a port and frees it
 │   ├── cli.js            # What `appmap list`, `kill` and `open` do
 │   ├── identity.js       # Which stored app each port belongs to
+│   ├── naming.js         # Which name each app is shown with
 │   ├── access.js         # Passcode for other devices, cross-site request checks
 │   ├── login.html        # Passcode page shown to other devices
 │   └── actions.js        # Process killer, open in browser / file manager
@@ -387,6 +390,7 @@ App-map/
         ├── phone.js      # Open on Your Phone dialog and address picker
         ├── qr.js         # QR code generator
         ├── ports.js      # Port conflict banner, port check and free dialogs
+        ├── describe.js   # What each app is, and labels for apps that share a name
         ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
         ├── cards.js      # Developer cards grid renderer with port-shift badges

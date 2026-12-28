@@ -41,16 +41,19 @@ class AppState {
       if (health.settings) this.settings = { ...this.settings, ...health.settings };
 
       if (health.version) {
+        // The date and time of the code that is running, so an update is easy to confirm
+        const builtAt = new Date(health.builtAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        const changed = health.hasLocalChanges ? ' + local changes' : '';
+        const title = `AppMap v${health.version}, commit ${health.commitHash}${changed}, built ${builtAt}`;
         const headerBadge = document.getElementById('headerVersionBadge');
         if (headerBadge) {
-          headerBadge.textContent = `v${health.version}`;
-          headerBadge.title = `AppMap v${health.version} • Commit ${health.commitHash || ''} (${health.commitDate || ''})`;
+          headerBadge.textContent = `v${health.version}, ${builtAt}`;
+          headerBadge.title = title;
         }
         const footerTag = document.getElementById('footerVersionTag');
         if (footerTag) {
-          const dateStr = health.commitDate ? ` • ${health.commitDate}` : '';
-          footerTag.textContent = `v${health.version}${dateStr}`;
-          footerTag.title = `AppMap v${health.version} • Commit ${health.commitHash || ''} on ${health.commitDate || 'N/A'}`;
+          footerTag.textContent = `v${health.version}, ${builtAt}, ${health.commitHash}${changed}`;
+          footerTag.title = title;
         }
       }
 
@@ -334,6 +337,8 @@ class AppState {
     this.knownPorts = currentPorts;
 
     this.apps = apps || [];
+    const labels = labelSameNames(this.apps);
+    for (const app of this.apps) app.nameLabel = labels.get(app.id) || '';
     window.ports?.setApps(this.apps);
     window.phone?.refresh();
     this.updateStats();
@@ -483,6 +488,7 @@ class AppState {
           pidStr.includes(query) ||
           title.includes(query) ||
           nameContains(app.title, query) ||
+          describeApp(app).toLowerCase().includes(query) ||
           rawTitle.includes(query) ||
           framework.includes(query) ||
           procName.includes(query) ||

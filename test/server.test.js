@@ -1,6 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
+const { execFileSync } = require('node:child_process');
 const { PASSCODE, request, startAppMap, freePort } = require('./helpers');
 
 const REMOTE = { Host: '192.168.1.50:10000' };
@@ -14,6 +15,12 @@ test('server access and custom apps', async (t) => {
     assert.strictEqual((await call({ path: '/api/health' })).status, 200);
     assert.match((await call()).text, /radarCanvas/);
     assert.strictEqual((await call({ path: '/api/access' })).json.passcode, PASSCODE);
+  });
+
+  await t.test('the build shown is the commit, not the start time', async () => {
+    const committed = execFileSync('git', ['log', '-1', '--format=%h %cI'], { cwd: __dirname, encoding: 'utf8' }).trim().split(' ');
+    const { commitHash, builtAt } = (await call({ path: '/api/health' })).json;
+    assert.deepStrictEqual([commitHash, builtAt], [committed[0], new Date(committed[1]).toISOString()]);
   });
 
   await t.test('other devices see only the passcode page', async () => {

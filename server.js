@@ -8,6 +8,7 @@ const store = require('./lib/store');
 const actions = require('./lib/actions');
 const platform = require('./lib/platform');
 const { inspectPort, freePort, ReclaimError } = require('./lib/reclaim');
+const versionInfo = require('./lib/version');
 const { Watchdog } = require('./lib/watchdog');
 const { AccessControl, isLocalRequest, isCrossSiteRequest } = require('./lib/access');
 
@@ -98,48 +99,12 @@ function broadcastSse(eventType, data) {
   }
 }
 
-const pkg = require('./package.json');
-const { execFileSync } = require('child_process');
-
-function getVersionInfo() {
-  let commitHash = 'unknown';
-  let commitDate = '';
-  const defaultPaths = ['/usr/local/bin', '/usr/bin', '/bin', '/usr/sbin', '/sbin', '/opt/homebrew/bin'];
-  const currentPath = process.env.PATH || '';
-  const mergedPath = currentPath ? `${currentPath}:${defaultPaths.join(':')}` : defaultPaths.join(':');
-  const execEnv = { ...process.env, PATH: mergedPath };
-
-  try {
-    commitHash = execFileSync('git', ['rev-parse', '--short', 'HEAD'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 1500,
-      env: execEnv
-    }).trim();
-    commitDate = execFileSync('git', ['log', '-1', '--format=%cd', '--date=format:%Y-%m-%d'], {
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'ignore'],
-      timeout: 1500,
-      env: execEnv
-    }).trim();
-  } catch (_) {
-    commitDate = new Date().toISOString().split('T')[0];
-  }
-  return {
-    version: pkg.version,
-    commitHash,
-    commitDate: commitDate || new Date().toISOString().split('T')[0],
-    versionLabel: `v${pkg.version} (${commitDate || 'latest'})`
-  };
-}
-
 // ----------------------------------------------------
 // API ROUTES
 // ----------------------------------------------------
 
 // Health check
 app.get('/api/health', (req, res) => {
-  const versionInfo = getVersionInfo();
   res.json({
     status: 'ok',
     time: new Date().toISOString(),
@@ -151,10 +116,7 @@ app.get('/api/health', (req, res) => {
     hostResources: scanner.hostResources || platform.getHostResources(scanner.cachedApps),
     watchdog: watchdog.snapshot(store.getWatchlist()),
     settings: store.getSettings(),
-    version: versionInfo.version,
-    commitHash: versionInfo.commitHash,
-    commitDate: versionInfo.commitDate,
-    versionLabel: versionInfo.versionLabel
+    ...versionInfo
   });
 });
 
@@ -162,7 +124,7 @@ app.get('/api/health', (req, res) => {
 app.get('/api/version', (req, res) => {
   res.json({
     success: true,
-    ...getVersionInfo()
+    ...versionInfo
   });
 });
 

@@ -53,7 +53,9 @@ class RadarGalaxy {
       surface: v('--bg-surface', '#0b101d'),
       elevated: v('--bg-surface-elevated', '#1a233a'),
       ink: v('--text-highlight', '#ffffff'),
-      dim: v('--text-dim', '#475569')
+      dim: v('--text-dim', '#475569'),
+      favorite: v('--favorite', '#facc15'),
+      onFavorite: v('--on-favorite', '#1c1500')
     };
 
     // Orbital ring hues follow the skin too, otherwise every skin draws the same radar
@@ -195,7 +197,7 @@ class RadarGalaxy {
           app,
           x,
           y,
-          radius: app.isHttp && app.status === 200 ? 15 : 12,
+          radius: (app.isHttp && app.status === 200 ? 15 : 12) + (app.isFavorite ? 4 : 0),
           color: this.getNodeColor(app),
           ringIndex: rIdx,
           angle
@@ -467,7 +469,9 @@ class RadarGalaxy {
   drawNodes(isLight) {
     const ctx = this.ctx;
 
-    for (const node of this.nodes) {
+    // Favorites last, so their names stay on top where space is tight
+    const nodes = [...this.nodes].sort((a, b) => a.app.isFavorite - b.app.isFavorite);
+    for (const node of nodes) {
       const isHovered = this.hoveredNode === node || this.externalHoverPort === node.app.port;
       const isPinned = this.pinnedNode === node;
       const app = node.app;
@@ -528,9 +532,9 @@ class RadarGalaxy {
       if (app.isFavorite) {
         ctx.beginPath();
         ctx.arc(node.x, node.y, node.radius + 4, 0, Math.PI * 2);
-        ctx.strokeStyle = '#facc15';
-        ctx.lineWidth = 1.5;
-        ctx.shadowColor = '#facc15';
+        ctx.strokeStyle = this.theme.favorite;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = this.theme.favorite;
         ctx.shadowBlur = 6;
         ctx.stroke();
       }
@@ -559,9 +563,18 @@ class RadarGalaxy {
 
       // Star badge mark on node
       if (app.isFavorite) {
-        ctx.font = 'bold 9px sans-serif';
-        ctx.fillStyle = '#facc15';
-        ctx.fillText('★', node.x + node.radius - 2, node.y - node.radius + 2);
+        const badgeX = node.x + node.radius * 0.8;
+        const badgeY = node.y - node.radius * 0.8;
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, 7.5, 0, Math.PI * 2);
+        ctx.fillStyle = this.theme.favorite;
+        ctx.fill();
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillStyle = this.theme.onFavorite;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('★', badgeX, badgeY + 0.5);
       }
 
       // Node Label (Port Number)
@@ -575,15 +588,31 @@ class RadarGalaxy {
       ctx.fillText(portStr.length > 4 ? portStr.slice(-4) : portStr, node.x, node.y);
 
       // App Title below node
-      if (isHovered || isPinned || node.ringIndex <= 1) {
+      if (isHovered || isPinned || app.isFavorite || node.ringIndex <= 1 || this.nodes.length <= 20) {
         const iconPrefix = app.customIcon ? `${app.customIcon} ` : (app.hasPortChanged ? '🔄 ' : '');
-        ctx.font = '10px "Plus Jakarta Sans", sans-serif';
-        ctx.fillStyle = (isHovered || isPinned) ? this.theme.ink : this.theme.label;
-        ctx.fillText(iconPrefix + this.truncate(app.title, 18), node.x, node.y + node.radius + 18);
+        const isStrong = isHovered || isPinned || app.isFavorite;
+        const labelY = node.y + node.radius + 18;
+        ctx.font = `${app.isFavorite ? 'bold 12px' : '11px'} "Plus Jakarta Sans", sans-serif`;
+        ctx.fillStyle = isStrong ? this.theme.ink : this.theme.label;
+        this.fillLabel(iconPrefix + this.truncate(app.title, 24), node.x, labelY);
+        if (app.nameLabel) {
+          ctx.font = '10px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = this.theme.label;
+          this.fillLabel(this.truncate(app.nameLabel, 24), node.x, labelY + 13);
+        }
       }
 
       ctx.restore();
     }
+  }
+
+  /** Text with an outline in the background color, so it stays readable over the ring captions. */
+  fillLabel(text, x, y) {
+    this.ctx.strokeStyle = this.theme.surface;
+    this.ctx.lineWidth = 4;
+    this.ctx.lineJoin = 'round';
+    this.ctx.strokeText(text, x, y);
+    this.ctx.fillText(text, x, y);
   }
 
   handleMouseMove(e) {
@@ -769,10 +798,12 @@ class RadarGalaxy {
 
       <div class="tooltip-title">
         ${iconHtml}<span>${this.escapeHtml(app.title)}</span>
+        ${app.nameLabel ? `<span class="name-label" title="Another app has the same name">${this.escapeHtml(app.nameLabel)}</span>` : ''}
       </div>
+      ${app.description ? `<p class="card-description tooltip-description">${this.escapeHtml(app.description)}</p>` : ''}
 
       <div class="tooltip-meta-row">
-        <span class="tooltip-framework-pill">${this.escapeHtml(app.framework || app.processName || 'Process')}</span>
+        <span class="tooltip-framework-pill">${this.escapeHtml(describeApp(app))}</span>
         <span class="tooltip-latency">${app.latencyMs ? `⚡ ${app.latencyMs}ms` : ''}</span>
         ${app.pid ? `<span class="code-font">${this.escapeHtml(app.processName || '')} • PID ${app.pid}</span>` : ''}
       </div>

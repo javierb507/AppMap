@@ -30,6 +30,11 @@
   --neon-rose: #f43f5e;
   --neon-teal: #14b8a6;
 
+  /* Favorites. Not amber, which marks warnings */
+  --favorite: #facc15;
+  --favorite-text: #facc15;
+  --on-favorite: #1c1500;
+
   /* Text Colors */
   --text-main: #f1f5f9;
   --text-muted: #94a3b8;
@@ -78,6 +83,8 @@ body.is-light {
   --neon-amber: #d97706;
   --neon-rose: #e11d48;
   --neon-teal: #0d9488;
+  --favorite: #eab308;
+  --favorite-text: #a16207;
 
   --text-main: #0f172a;
   --text-muted: #334155;
