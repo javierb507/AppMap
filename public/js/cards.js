@@ -8,6 +8,12 @@ class CardsRenderer {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     this.renderedSignature = '';
+    this.sortSelect = document.getElementById('cardsSortSelect');
+    this.sortSelect.value = localStorage.getItem('appmap_cards_sort') || '';
+    this.sortSelect.addEventListener('change', () => {
+      localStorage.setItem('appmap_cards_sort', this.sortSelect.value);
+      window.appState.applyFiltersAndRender();
+    });
   }
 
   render(apps) {
@@ -24,9 +30,12 @@ class CardsRenderer {
     const empty = document.getElementById('gridEmptyState');
     if (empty) empty.classList.add('hidden');
 
+    const sort = this.sortSelect.value;
+    if (sort) apps = [...apps].sort((a, b) => compareByStart(a, b, sort === 'newest'));
+
     // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
     const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.framework}:${a.description}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${a.hasPage}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
-      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}:${window.previews?.isOn}`;
+      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}:${window.previews?.isOn}:${sort}`;
     if (signature === this.renderedSignature) {
       Telemetry.patch(this.container, apps);
       return;
@@ -36,7 +45,8 @@ class CardsRenderer {
     const favorites = apps.filter(a => a.isFavorite);
     const others = apps.filter(a => !a.isFavorite);
     const cards = (list) => list.map(app => this.createCardHtml(app)).join('');
-    this.container.innerHTML = favorites.length && others.length
+    // Sorted by start, the first card is the oldest or newest of all, favorite or not
+    this.container.innerHTML = !sort && favorites.length && others.length
       ? `<h2 class="cards-heading is-favorites">Favorites</h2>${cards(favorites)}<h2 class="cards-heading">Other apps</h2>${cards(others)}`
       : cards(apps);
 

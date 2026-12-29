@@ -14,6 +14,15 @@ function isStartedIn(app, range, now = Date.now()) {
   return startedAt >= (range.from ?? -Infinity) && startedAt <= (range.to ?? Infinity);
 }
 
+/** Sorts by running time. Apps without a known start come last either way. */
+function compareByStart(a, b, isNewestFirst) {
+  if (a.uptimeSec == null || b.uptimeSec == null) {
+    return Number(a.uptimeSec == null) - Number(b.uptimeSec == null) || a.port - b.port;
+  }
+  const difference = a.uptimeSec - b.uptimeSec;
+  return (isNewestFirst ? difference : -difference) || a.port - b.port;
+}
+
 /** Reads the two date fields. Swapped dates still mean the time between them. */
 function customRange(fromText, toText) {
   const minute = (text) => (text ? new Date(text).getTime() : null);
@@ -56,4 +65,4 @@ class StartedFilter {
   }
 }
 
-if (typeof module !== 'undefined') module.exports = { isStartedIn, customRange };
+if (typeof module !== 'undefined') module.exports = { isStartedIn, compareByStart, customRange };

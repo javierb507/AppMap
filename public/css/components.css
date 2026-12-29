@@ -2,6 +2,14 @@
    CARDS GRID & CARD COMPONENT
    ========================================================================== */
 
+.cards-toolbar {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 0.9rem;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+}
+
 .cards-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 360px), 1fr));

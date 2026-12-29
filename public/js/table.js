@@ -52,6 +52,7 @@ class TableRenderer {
   }
 
   sortApps(apps) {
+    if (this.sortKey === 'uptimeSec') return [...apps].sort((a, b) => compareByStart(a, b, this.sortAsc));
     return [...apps].sort((a, b) => {
       let valA = a[this.sortKey];
       let valB = b[this.sortKey];
@@ -60,7 +61,7 @@ class TableRenderer {
         valA = a.latencyMs || 9999;
         valB = b.latencyMs || 9999;
       }
-      if (['cpuPercent', 'memoryMb', 'uptimeSec'].includes(this.sortKey)) {
+      if (['cpuPercent', 'memoryMb'].includes(this.sortKey)) {
         valA = Number(valA) || 0;
         valB = Number(valB) || 0;
       }
@@ -178,7 +179,7 @@ class TableRenderer {
           <td class="code-font" style="color:var(--neon-green);" data-tm="latency">${app.latencyMs ? `${app.latencyMs}ms` : '-'}</td>
           <td class="td-tm">${cpuCell}</td>
           <td class="td-tm">${memCell}</td>
-          <td class="code-font" style="color:var(--text-muted); white-space:nowrap;">${hasM ? `<span data-tm="uptime">${app.uptimeLabel || '—'}</span>` : '-'}</td>
+          <td class="code-font" style="color:var(--text-muted); white-space:nowrap;">${hasM ? `<span data-tm="uptime" title="${Telemetry.startedTitle(app)}">${app.uptimeLabel || '—'}</span>` : '-'}</td>
           <td class="code-font" title="${this.escapeHtml(app.processName || '')}">${app.pid || (app.isManual ? 'Manual' : '-')}</td>
           <td class="td-cwd" title="${this.escapeHtml(app.cwd || '')}">
             ${app.cwd ? `<span class="code-font">${this.escapeHtml(app.cwdBasename || app.cwd)}</span>` : '-'}

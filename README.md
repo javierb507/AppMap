@@ -130,7 +130,7 @@ Ever had a development session that looked like this?
 
 - 🧭 **Docked App & Process Navigator** (Radar view):
   - Collapsible sidebar beside the radar canvas listing every filtered app: icon, display name, `processName • PID`, `:port` badge, uptime and live CPU/RAM heat bars.
-  - 1-click **sort pills**: `CPU ↓`, `RAM ↓`, `Port ↑`, `Name` — the heaviest process jumps to the top.
+  - 1-click **sort pills**: `CPU ↓`, `RAM ↓`, `Port ↑`, `Name`, `Oldest`, `Newest` — the heaviest process jumps to the top.
   - Bidirectional sync with the canvas: hover a row to aim the laser beam at its node, click to lock the node and open its action card, click a node to scroll its row into view.
   - Row re-sorting **pauses while your cursor is over the list**, so a click target never jumps away on the next telemetry tick.
   - Driven by the same global search bar (`/`) and filters as the rest of the dashboard — one source of truth, no second search box. If the chosen tabs hide some matches, the search bar says how many and shows them in one click.
@@ -200,6 +200,7 @@ Ever had a development session that looked like this?
   - Turn them off with the **Previews** button.
 
 - ⏱️ **Filter by Start Time**:
+  - Find the oldest or newest service with the **Sort** menu above the cards, the `Oldest` and `Newest` pills beside the radar, or the **Uptime** column of the table. Favorites are then not kept on top. Hover a running time to see when the service started.
   - Choose the last 5 or 15 minutes, 1, 4 or 24 hours, or **Between…** for two dates of your own. Works in every view and together with search and tabs.
   - The time is when the listening process started, so a server that restarts itself counts as new. Custom entries have no process and are hidden while the filter is on.
 
