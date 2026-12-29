@@ -1,0 +1,99 @@
+/* ==========================================================================
+   APPMAP: PAGE PREVIEWS & START TIME FILTER
+   ========================================================================== */
+
+.page-preview {
+  position: relative;
+  aspect-ratio: 2 / 1;
+  margin-bottom: 0.9rem;
+  overflow: hidden;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-md);
+  background: var(--bg-chip);
+}
+
+/* The radar card already fills much of the canvas height */
+.radar-node-tooltip .page-preview {
+  aspect-ratio: 16 / 7;
+  margin: 0.6rem 0;
+}
+
+.page-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.page-preview a:focus-visible {
+  display: block;
+  height: 100%;
+  outline: 2px solid var(--neon-cyan);
+  outline-offset: -2px;
+}
+
+.page-preview-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.page-preview-note.is-waiting { animation: previewWaiting 1.6s ease-in-out infinite; }
+@keyframes previewWaiting { 50% { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) {
+  .page-preview-note.is-waiting { animation: none; }
+}
+
+/* Over a picture of any color, so these do not follow the skin */
+.page-preview-time,
+.page-preview-refresh {
+  position: absolute;
+  bottom: 0.4rem;
+  height: 1.5rem;
+  padding: 0 0.45rem;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  line-height: 1.5rem;
+  color: #fff;
+  background: rgba(8, 11, 17, 0.78);
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+.page-preview-time { left: 0.4rem; pointer-events: none; }
+.page-preview-refresh { right: 0.4rem; font-size: 0.9rem; cursor: pointer; }
+.page-preview-refresh:hover { background: #080b11; }
+
+.btn-previews {
+  padding: 0.45rem 0.75rem;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.btn-previews.active { color: var(--neon-cyan); border-color: var(--neon-cyan); }
+.btn-previews:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.started-filter.is-on { border-color: var(--neon-cyan); }
+.started-filter.is-on select { color: var(--neon-cyan); }
+
+.started-custom {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+.started-custom.hidden { display: none; }
+.started-custom label { display: flex; align-items: center; gap: 0.5rem; }
+.started-custom .form-control { width: auto; color-scheme: dark; }
+body.is-light .started-custom .form-control { color-scheme: light; }

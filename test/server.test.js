@@ -94,6 +94,14 @@ test('server access and custom apps', async (t) => {
     }
   });
 
+  await t.test('previews are given only for known apps, and to signed-in devices', async () => {
+    const ask = (body, headers) => call({ method: 'POST', path: '/api/previews', body, headers });
+    assert.strictEqual((await ask({ ids: ['port_1'] }, REMOTE)).status, 401);
+    assert.strictEqual((await ask({})).status, 400);
+    assert.deepStrictEqual((await ask({ ids: ['port_1', 'http://example.com'] })).json.previews, {});
+    assert.strictEqual((await call({ path: '/api/previews/port_1' })).status, 404);
+  });
+
   await t.test('custom apps accept a bare hostname, report real status and can be edited and removed', async () => {
     const add = (body) => call({ method: 'POST', path: '/api/apps/manual', body });
     assert.strictEqual((await add({ name: 'bad', port: 1, url: 'not a url' })).status, 400);

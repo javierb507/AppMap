@@ -9,11 +9,18 @@ const actions = require('./lib/actions');
 const platform = require('./lib/platform');
 const { inspectPort, freePort, ReclaimError } = require('./lib/reclaim');
 const versionInfo = require('./lib/version');
+const { PageCamera } = require('./lib/browser');
+const { Previews } = require('./lib/previews');
 const { Watchdog } = require('./lib/watchdog');
 const { AccessControl, isLocalRequest, isCrossSiteRequest } = require('./lib/access');
 
 const app = express();
 const watchdog = new Watchdog();
+const camera = new PageCamera();
+const previews = new Previews({
+  capture: (url) => camera.capture(url),
+  onChange: () => broadcastSse('previews_changed', previewState())
+});
 const PORT = parseInt(process.env.PORT, 10) || 10000;
 
 const access = new AccessControl(store.getAccess());
@@ -142,6 +149,10 @@ app.post('/api/settings', (req, res) => {
   try {
     const updated = store.updateSettings(req.body || {});
     broadcastSse('settings_changed', updated);
+    if (updated.previews === false) {
+      previews.clear();
+      broadcastSse('previews_changed', previewState());
+    }
     res.json({
       success: true,
       settings: updated,
@@ -263,6 +274,37 @@ app.post('/api/apps/:port/favorite', (req, res) => {
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
+});
+
+// ---------------------------------------------------------------------------
+// Previews: a small picture of each app's page
+// ---------------------------------------------------------------------------
+
+function previewState() {
+  return { isAvailable: camera.isAvailable, previews: previews.snapshot() };
+}
+
+app.get('/api/previews', (req, res) => {
+  res.json({ success: true, ...previewState() });
+});
+
+// A dashboard says which apps it is showing; pictures follow as previews_changed events
+app.post('/api/previews', (req, res) => {
+  const { ids, isForced } = req.body || {};
+  if (!Array.isArray(ids)) return res.status(400).json({ success: false, error: 'A list of app ids is required' });
+  if (camera.isAvailable && store.getSettings().previews !== false) {
+    previews.request(scanner.cachedApps.filter(a => ids.includes(a.id)), { isForced: isForced === true });
+  }
+  res.json({ success: true, ...previewState() });
+});
+
+app.get('/api/previews/:id', (req, res) => {
+  const image = previews.imageOf(req.params.id);
+  if (!image) return res.status(404).send('No preview');
+  res.setHeader('Content-Type', 'image/jpeg');
+  res.setHeader('Cache-Control', 'private, max-age=600'); // the address changes with each picture
+  res.setHeader('Cross-Origin-Resource-Policy', 'same-origin');
+  res.send(image);
 });
 
 // Add manual app entry
@@ -549,6 +591,7 @@ setInterval(async () => {
     previousPortsSignature = signature;
 
     const watch = evaluateWatchdog(apps);
+    previews.prune(apps);
 
     if (topologyChanged || sseClients.size > 0) {
       broadcastSse('apps_updated', {
