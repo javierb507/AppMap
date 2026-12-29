@@ -119,6 +119,7 @@ class UIController {
       this.searchQuery = '';
       if (this.searchInput) this.searchInput.value = '';
       this.clearSearchBtn?.classList.add('hidden');
+      window.startedFilter?.reset();
       this.showAllCategories('apps');
     });
     document.getElementById('hiddenMatchesBtn')?.addEventListener('click', () => this.showAllCategories('all'));
@@ -240,6 +241,7 @@ class UIController {
       window.radar.unpin();
       window.radar.resize();
     }
+    window.appState?.askForPreviews();
   }
 
   updateMetrics(stats) {

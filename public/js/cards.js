@@ -25,8 +25,8 @@ class CardsRenderer {
     if (empty) empty.classList.add('hidden');
 
     // Structure unchanged -> patch live telemetry in place (keeps hover/scroll/focus)
-    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.framework}:${a.description}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
-      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}`;
+    const signature = apps.map(a => `${a.port}:${a.pid}:${a.title}:${a.nameLabel}:${a.framework}:${a.description}:${a.isFavorite}:${a.customIcon || ''}:${a.status}:${a.statusText}:${a.category}:${a.hasPortChanged}:${a.isLeftover}:${a.hasPage}:${(a.tags || []).join(',')}:${a.notes || ''}`).join('|')
+      + `#${window.appState?.settings?.hostMode}:${window.appState?.settings?.customHost}:${window.previews?.isOn}`;
     if (signature === this.renderedSignature) {
       Telemetry.patch(this.container, apps);
       return;
@@ -176,6 +176,8 @@ class CardsRenderer {
             ${isFav ? '★' : '☆'}
           </button>
         </div>
+
+        ${window.previews?.html(app) || ''}
 
         <!-- Address and status -->
         <div class="card-header">

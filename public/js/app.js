@@ -29,6 +29,8 @@ class AppState {
     window.watchdog = new WatchdogPanel();
     window.ports = new PortResolver();
     window.phone = new PhoneDialog();
+    window.previews = new PagePreviews();
+    window.startedFilter = new StartedFilter();
     window.cards = new CardsRenderer('appsCardsContainer');
     window.table = new TableRenderer('matrixTableBody');
 
@@ -469,6 +471,8 @@ class AppState {
     };
 
     const isFound = (app) => {
+      if (window.startedFilter && !window.startedFilter.matches(app)) return false;
+
       // 3. Search Query Filter
       if (query) {
         const portStr = String(app.port);
@@ -507,13 +511,21 @@ class AppState {
 
     const found = this.apps.filter(isFound);
     this.filteredApps = found.filter(isInTabs);
-    window.ui?.showHiddenMatches(query ? found.length - this.filteredApps.length : 0);
+    window.ui?.showHiddenMatches(query || window.startedFilter?.range ? found.length - this.filteredApps.length : 0);
 
     // Render to Active Views (each view patches in place when its structure is unchanged)
     window.radar?.setApps(this.filteredApps);
     window.navigatorPanel?.render(this.filteredApps);
     window.cards?.render(this.filteredApps);
     window.table?.render(this.filteredApps);
+    this.askForPreviews();
+  }
+
+  /** Only for pages that are on screen: taking a picture opens the page. */
+  askForPreviews() {
+    const view = window.ui?.currentView;
+    const pinned = window.radar?.pinnedNode?.app;
+    window.previews?.want(view === 'grid' ? this.filteredApps : view === 'radar' && pinned ? [pinned] : []);
   }
 
   connectSse() {
@@ -554,6 +566,10 @@ class AppState {
 
       this.eventSource.addEventListener('watchlist_changed', (e) => {
         try { window.watchdog?.apply(JSON.parse(e.data)); } catch (_) {}
+      });
+
+      this.eventSource.addEventListener('previews_changed', (e) => {
+        try { window.previews?.apply(JSON.parse(e.data)); } catch (_) {}
       });
 
       this.eventSource.addEventListener('settings_changed', (e) => {

@@ -39,6 +39,8 @@ Ever had a development session that looked like this?
 - 🎨 **Six Skins**: Cyber Obsidian, Nord Arctic, Synthwave, Matrix, Daylight and Solarized — every surface, heat bar and radar node retints from one token set.
 - 🌟 **Star Your Daily Drivers**: Favorites turn gold in every view, come first in the cards and the navigator, and have their own filter tab.
 - 🏷️ **Names You Recognize**: Every app shows its name, what it is and what it is for. Apps that share a name get a label with what differs: folder, branch, process or port.
+- 🖼️ **Page Previews**: A small picture of each app's page on its card and on the radar, so you recognize it at a glance.
+- ⏱️ **Filter by Start Time**: Show only what started in the last 5 minutes, the last hour, or between two times you pick.
 - 🛠️ **1-Click Actions**: Open apps in browser, reveal project folders in Finder/Explorer, and gracefully terminate zombie processes with one click.
 - 🌍 **True Multiplatform**: Zero native dependencies — runs identically on **macOS**, **Linux**, and **Windows** on fixed port **`http://localhost:10000`**.
 
@@ -189,6 +191,17 @@ Ever had a development session that looked like this?
   - If the computer has several addresses (Wi-Fi, cable, VPN), pick which one to use. A custom host from the **Host** menu comes first, and a custom URL such as an ngrok tunnel is used as saved.
   - If an app only accepts connections from this computer, AppMap says so and shows how to start it for your network. The code appears once it has restarted.
   - Codes are drawn in your browser. No address is sent to an outside service.
+
+- 🖼️ **Page Previews**:
+  - Cards and the locked radar card show a small picture of the app's page and the time it was taken. Click it to open the app, or ↻ to take a new one.
+  - Needs Chrome, Edge, Brave or Chromium on the computer running AppMap. Set `APPMAP_BROWSER` to the program's path if AppMap does not find it.
+  - AppMap opens the page in a hidden browser with an empty profile, so apps that need a login show their login page. Taking a picture loads the page and runs its scripts.
+  - Pictures are taken only while a dashboard shows the app: at first sight, when the app restarts or its status changes, and again after 10 minutes. They stay in memory and are never saved to disk.
+  - Turn them off with the **Previews** button.
+
+- ⏱️ **Filter by Start Time**:
+  - Choose the last 5 or 15 minutes, 1, 4 or 24 hours, or **Between…** for two dates of your own. Works in every view and together with search and tabs.
+  - The time is when the listening process started, so a server that restarts itself counts as new. Custom entries have no process and are hidden while the filter is on.
 
 - 🛡️ **Safe Process Termination**:
   - Kill hung or runaway dev servers directly from the UI with modal confirmation.
@@ -350,6 +363,8 @@ App-map/
 │   ├── platform.js       # Cross-platform layer (macOS, Linux, Windows) + process & host telemetry
 │   ├── scanner.js        # Port scanner, fingerprinting, git info, categorizer, telemetry history
 │   ├── prober.js         # HTTP/TCP latency prober, framework and favicon detector
+│   ├── browser.js        # Takes page pictures with an installed Chrome, Edge, Brave or Chromium
+│   ├── previews.js       # Which pictures are due, and the ones already taken
 │   ├── store.js          # Persistent JSON store manager (port-shift, favorites, watchlist)
 │   ├── version.js        # Which build is running: version, commit and its time
 │   ├── watchdog.js       # Service watchdog: watch matching, grace window, alarm state
@@ -371,6 +386,8 @@ App-map/
 │   ├── access.test.js    # Local/remote detection, passcode lockout
 │   ├── identity.test.js  # Port shifts, notes and favorites, v1.3 data upgrade
 │   ├── prober.test.js    # IPv6, slow and stopped services
+│   ├── previews.test.js  # When pictures are taken, and a real browser if installed
+│   ├── started.test.js   # Start time ranges
 │   └── server.test.js    # Access rules and custom apps against a running server
 └── public/
     ├── index.html        # Main dashboard SPA
@@ -382,6 +399,7 @@ App-map/
     │   ├── watchdog.css  # Alarm banner, bell picker, watch list
     │   ├── ports.css     # Conflict banner, leftover badge, port dialog
     │   ├── phone.css     # Phone dialog and QR code
+    │   ├── previews.css  # Page previews and the start time filter
     │   └── skins.css     # Six skin palettes, skin picker, motion smoothing
     └── js/
         ├── app.js        # State manager, reactive favorites, and SSE live listener
@@ -391,6 +409,8 @@ App-map/
         ├── qr.js         # QR code generator
         ├── ports.js      # Port conflict banner, port check and free dialogs
         ├── describe.js   # What each app is, and labels for apps that share a name
+        ├── previews.js   # Page previews on cards and the radar card
+        ├── started.js    # Start time filter
         ├── navigator.js  # Docked App & Process Navigator sidebar
         ├── radar.js      # Interactive HTML5 Canvas radar galaxy with star halos
         ├── cards.js      # Developer cards grid renderer with port-shift badges

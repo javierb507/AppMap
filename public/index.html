@@ -19,6 +19,7 @@
   <link rel="stylesheet" href="/css/watchdog.css">
   <link rel="stylesheet" href="/css/ports.css">
   <link rel="stylesheet" href="/css/phone.css">
+  <link rel="stylesheet" href="/css/previews.css">
   <link rel="stylesheet" href="/css/skins.css">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><circle cx=%2250%22 cy=%2250%22 r=%2244%22 fill=%22%23080b11%22 stroke=%22%2300f2fe%22 stroke-width=%228%22/><circle cx=%2250%22 cy=%2250%22 r=%2216%22 fill=%22%2300f2fe%22/><path d=%22M50 6 L50 94 M6 50 L94 50%22 stroke=%22%2300f2fe%22 stroke-width=%224%22 stroke-opacity=%220.4%22/></svg>">
 </head>
@@ -252,6 +253,19 @@
 
       <!-- View Modes & Options -->
       <div class="view-controls">
+        <label class="refresh-selector started-filter" title="Show only services started in this time">
+          <span aria-hidden="true">⏱</span>
+          <select id="startedSelect" aria-label="Started">
+            <option value="">Started any time</option>
+            <option value="300">Last 5 minutes</option>
+            <option value="900">Last 15 minutes</option>
+            <option value="3600">Last hour</option>
+            <option value="14400">Last 4 hours</option>
+            <option value="86400">Last 24 hours</option>
+            <option value="custom">Between…</option>
+          </select>
+        </label>
+        <button type="button" id="previewsBtn" class="btn-previews active" aria-pressed="true">Previews</button>
         <div class="view-switcher" id="viewSwitcher">
           <button class="view-btn active" data-view="radar" title="Radar Galaxy Map View">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v20M2 12h20"/></svg>
@@ -277,6 +291,12 @@
             <option value="0">Paused</option>
           </select>
         </div>
+      </div>
+
+      <div class="started-custom hidden" id="startedCustom">
+        <label>Started from <input type="datetime-local" id="startedFrom" class="form-control"></label>
+        <label>to <input type="datetime-local" id="startedTo" class="form-control"></label>
+        <span>Leave one empty for no limit.</span>
       </div>
     </section>
 
@@ -659,6 +679,8 @@
   <script src="/js/ports.js"></script>
   <script src="/js/qr.js"></script>
   <script src="/js/phone.js"></script>
+  <script src="/js/previews.js"></script>
+  <script src="/js/started.js"></script>
   <script src="/js/radar.js"></script>
   <script src="/js/navigator.js"></script>
   <script src="/js/cards.js"></script>

@@ -802,6 +802,8 @@ class RadarGalaxy {
       </div>
       ${app.description ? `<p class="card-description tooltip-description">${this.escapeHtml(app.description)}</p>` : ''}
 
+      ${window.previews?.html(app, isPinned) || ''}
+
       <div class="tooltip-meta-row">
         <span class="tooltip-framework-pill">${this.escapeHtml(describeApp(app))}</span>
         <span class="tooltip-latency">${app.latencyMs ? `⚡ ${app.latencyMs}ms` : ''}</span>
@@ -833,6 +835,7 @@ class RadarGalaxy {
     `;
 
     this.positionTooltip(node);
+    if (isPinned) window.appState?.askForPreviews();
   }
 
   openAppUrl(app) {
