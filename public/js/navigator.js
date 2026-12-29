@@ -101,8 +101,14 @@ class ProcessNavigator {
     }
   }
 
+  /** Then favorites are not kept on top: the first row is the oldest or newest of all. */
+  get isByStart() {
+    return this.sortKey === 'oldest' || this.sortKey === 'newest';
+  }
+
   sortApps(apps) {
     const key = this.sortKey;
+    if (this.isByStart) return [...apps].sort((a, b) => compareByStart(a, b, key === 'newest'));
     return [...apps].sort((a, b) => {
       if (a.isFavorite !== b.isFavorite) return a.isFavorite ? -1 : 1;
       if (a.isSelf !== b.isSelf) return a.isSelf ? 1 : -1; // hub last
@@ -149,7 +155,7 @@ class ProcessNavigator {
     const rows = (list) => list.map(app => this.rowHtml(app)).join('');
     const favorites = sorted.filter(a => a.isFavorite);
     const others = sorted.filter(a => !a.isFavorite);
-    this.list.innerHTML = favorites.length && others.length
+    this.list.innerHTML = !this.isByStart && favorites.length && others.length
       ? `<h3 class="nav-heading is-favorites">Favorites</h3>${rows(favorites)}<h3 class="nav-heading">Other apps</h3>${rows(others)}`
       : rows(sorted);
     this.list.scrollTop = scrollTop;
@@ -184,7 +190,7 @@ class ProcessNavigator {
         ${Telemetry.barHtml('cpu', app)}
         ${Telemetry.barHtml('mem', app)}
         <div class="nav-meta-line">
-          <span class="nav-uptime" title="Process uptime">⏱ <span data-tm="uptime">${app.uptimeLabel || '—'}</span></span>
+          <span class="nav-uptime" title="${Telemetry.startedTitle(app)}">⏱ <span data-tm="uptime">${app.uptimeLabel || '—'}</span></span>
           ${Telemetry.sparklineSvg(app.history?.cpu, Telemetry.tierColor(Telemetry.cpuTier(app.cpuPercent)), 70, 14, 'cpu')}
         </div>
       </div>` : `<div class="nav-metrics nav-metrics-empty">${app.isManual ? 'No process metrics (manual)' : 'Metrics unavailable'}</div>`;

@@ -48,6 +48,12 @@ const Telemetry = {
     return `${v < 10 ? v.toFixed(1) : Math.round(v)} MB`;
   },
 
+  startedTitle(app) {
+    if (app.uptimeSec == null) return 'Start time unknown';
+    const started = new Date(Date.now() - app.uptimeSec * 1000);
+    return `Started ${started.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+  },
+
   cpuBarPct(cpu) {
     return Math.max(0, Math.min(100, Number(cpu) || 0));
   },
@@ -106,7 +112,7 @@ const Telemetry = {
         ${this.sparklineSvg(app.history?.cpu, cpuColor, sparkWidth, 16, 'cpu')}
         ${this.sparklineSvg(app.history?.memoryMb, memColor, sparkWidth, 16, 'mem')}
       </div>
-      <div class="tm-uptime" title="Process uptime" data-tm="uptime">⏱ ${app.uptimeLabel || '—'}</div>
+      <div class="tm-uptime" title="${this.startedTitle(app)}" data-tm="uptime">⏱ ${app.uptimeLabel || '—'}</div>
     </div>`;
   },
 

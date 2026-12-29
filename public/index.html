@@ -352,6 +352,8 @@
                     <button class="nav-sort-pill" data-sort="mem" title="Sort by RAM, highest first">RAM ↓</button>
                     <button class="nav-sort-pill" data-sort="port" title="Sort by port, ascending">Port ↑</button>
                     <button class="nav-sort-pill" data-sort="name" title="Sort by name">Name</button>
+                    <button class="nav-sort-pill" data-sort="oldest" title="Longest running first">Oldest</button>
+                    <button class="nav-sort-pill" data-sort="newest" title="Last started first">Newest</button>
                   </div>
                   <div class="nav-hint">Filter with the search bar above (<kbd>/</kbd>) • Click a row to lock it on the radar</div>
                 </div>
@@ -364,6 +366,16 @@
 
       <!-- 2. CARDS GRID VIEW -->
       <section id="gridView" class="view-panel">
+        <div class="cards-toolbar">
+          <label class="refresh-selector">
+            <span>Sort</span>
+            <select id="cardsSortSelect">
+              <option value="">Favorites first</option>
+              <option value="oldest">Oldest first</option>
+              <option value="newest">Newest first</option>
+            </select>
+          </label>
+        </div>
         <div class="cards-grid" id="appsCardsContainer">
           <!-- Dynamically populated -->
         </div>
@@ -390,7 +402,7 @@
                 <th class="th-latency sortable" data-sort="latency">Latency</th>
                 <th class="th-cpu sortable" data-sort="cpuPercent">CPU %</th>
                 <th class="th-mem sortable" data-sort="memoryMb">RAM</th>
-                <th class="th-uptime sortable" data-sort="uptimeSec">Uptime</th>
+                <th class="th-uptime sortable" data-sort="uptimeSec" title="Sort by running time: oldest first, then newest first">Uptime</th>
                 <th class="th-pid sortable" data-sort="pid">PID</th>
                 <th class="th-cwd">Working Directory</th>
                 <th class="th-git">Git Branch</th>
